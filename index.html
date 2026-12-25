@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>紙飛行機シミュレーター v3.5 | Sky Flight</title>
+<title>紙飛行機シミュレーター v3.6.2 | Sky Flight</title>
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -173,16 +173,49 @@ body.flight-full{overflow:hidden}
 @media(max-width:600px){.stage-wrap{min-height:315px;aspect-ratio:4/3}.flight-controls{top:6px;left:6px;right:6px}.flight-controls button{font-size:11px;padding:4px 7px;min-height:30px}.view-options button{min-width:38px}.view-options{padding:2px}.view-status{left:6px;top:47px;font-size:10px}.hud{top:68px;left:6px;right:6px;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.hud div{min-width:0;padding:2px 4px;font-size:10px}.hud b{font-size:13px}.hud small{font-size:9px}.result{top:75px;max-height:calc(100% - 82px)}.result .big{font-size:26px}.hint{font-size:11px;padding:3px 8px}}
 @media(max-width:360px){.flight-controls button{font-size:10px;padding:4px 5px}.view-options button{min-width:33px}.flight-actions{gap:2px}}
 @media(max-height:420px) and (orientation:landscape){.stage-wrap:fullscreen .result,.stage-wrap.pseudo-full .result{top:65px;max-height:calc(100% - 70px)}.stage-wrap:fullscreen .hud,.stage-wrap.pseudo-full .hud{top:50px}}
+/* v3.6: scenery and landing challenge */
+.scenario-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;color:#17425f}
+.scenario-bar label{display:flex;align-items:center;gap:5px;font-weight:bold;font-size:12px}
+.scenario-bar select{font:inherit;font-size:13px;color:#17425f;background:#f6faff;border:1px solid #bfd1e2;border-radius:6px;padding:5px;min-height:32px}
+.scenario-bar .keys{flex:1 1 150px}
+.challenge-result{font-size:12px;border-radius:7px;background:#eaf4ff;color:#17425f;padding:5px;margin-top:6px;font-weight:bold}
+.challenge-result.hit{background:linear-gradient(110deg,#ecf7e4,#d3f3e5);color:#174b36;box-shadow:inset 0 0 0 1px #b5dcc5}
+.challenge-result.perfect{background:linear-gradient(120deg,#fff6d5,#ffe899 52%,#fff7d8);color:#71470f;box-shadow:inset 0 0 0 1px #e2a834,0 2px 12px #daa52455}
+.challenge-result.perfect .challenge-title{color:#a15b08;letter-spacing:.035em}
+.challenge-result.perfect .challenge-points{color:#854600;font-weight:900}
+.result.perfect-result{border-color:#d9a020;box-shadow:0 8px 35px #4b390b40,0 0 22px #ffcf5a98}
+.perfect-mark{color:#b56d0a;font-weight:900;letter-spacing:.07em}
+
+.challenge-title{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px}
+.challenge-points{font-size:22px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;color:#12385c}
+.challenge-scale{display:flex;position:relative;height:12px;margin:7px auto 3px;max-width:280px;border:1px solid #ffffffaa;border-radius:6px;overflow:visible;box-shadow:0 1px 2px #143b5730}
+.challenge-scale i{flex:1;min-width:0}.challenge-scale i:first-child{border-radius:6px 0 0 6px}.challenge-scale i:last-of-type{border-radius:0 6px 6px 0}
+.challenge-mark{position:absolute;top:-4px;width:3px;height:18px;background:#132f45;border:1px solid #fff;transform:translateX(-50%);border-radius:3px}
+.challenge-ticks{display:flex;justify-content:space-between;font-size:10px;max-width:280px;margin:auto}
+.challenge-legend{display:flex;gap:4px;align-items:center;justify-content:flex-end;flex-wrap:wrap;font-size:10px}
+.challenge-legend span{padding:1px 5px;color:#fff;border-radius:4px;text-shadow:0 1px 1px #0005}
+.challenge-legend span:last-child{color:#182b38;text-shadow:none}
+#challengeHint{flex-basis:270px}
+@media(max-width:600px){.challenge-points{font-size:18px}.challenge-title{font-size:12px}.challenge-scale{margin-top:4px}.challenge-result{padding:3px}.challenge-legend{justify-content:flex-start}}
+.replay-controls{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;background:#143c58ed;color:#fff;z-index:6;border-radius:8px;padding:5px 8px;font-size:12px}
+.replay-controls button{min-height:30px}
+@media(max-width:600px){.scenario-bar{padding:6px;gap:5px}.scenario-bar .keys{flex-basis:100%;font-size:11px}.scenario-bar label{font-size:11px}.scenario-bar select{font-size:12px}.result button{font-size:11px}}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>✈ 紙飛行機シミュレーター v3.5</h1>
+  <h1>✈ 紙飛行機シミュレーター v3.6.2</h1>
   <p>A4紙の紙飛行機を投げよう。追尾・機首視点で滑空を楽しめます。</p>
 </header>
 
 <main class="layout">
   <section>
+    <div class="scenario-bar" aria-label="ステージとチャレンジ">
+      <label>風景 <select id="stageChoice"><option value="field">草原</option><option value="river">河川敷</option><option value="gym">体育館</option><option value="coast">海岸</option></select></label>
+      <label>モード <select id="challengeChoice"><option value="0">自由飛行</option><option value="10">10m 着地</option><option value="20">20m 着地</option><option value="30">30m 着地</option><option value="40">40m 着地</option><option value="50">50m 着地</option><option value="60">60m 着地（上級）</option><option value="70">70m 着地（上級）</option></select></label>
+      <span class="keys" id="challengeHint">風景は演出のみ（無風・同じ平地の物理計算）</span>
+      <div id="scoreLegend" class="challenge-legend" hidden><span style="background:#667a9e">±5m 20点</span><span style="background:#397eb3">±4m 40点</span><span style="background:#29a19e">±3m 60点</span><span style="background:#3a9f66">±2m 80点</span><span style="background:#ffbc3a">±1m 100点</span></div>
+    </div>
     <div class="stage-wrap" id="stageWrap">
       <canvas id="stage" aria-label="飛行画面。右から左へドラッグして離すと投げられます"></canvas>
       <div class="flight-controls" role="group" aria-label="飛行演出設定">
@@ -211,8 +244,10 @@ body.flight-full{overflow:hidden}
         <div class="big" id="rDist">0.00 m</div>
         <div class="chips" id="rChips"></div>
         <div class="mini" id="rMini"></div>
-        <div style="margin-top:6px"><button class="primary" id="btnAgain" type="button">もう一回（Space / R）</button> <button type="button" class="js-advice" data-tab="last">飛び方の解説</button></div>
+        <div class="challenge-result" id="challengeResult" hidden></div>
+        <div style="margin-top:6px"><button class="primary" id="btnAgain" type="button">もう一回（Space / R）</button> <button type="button" id="btnReplay">½速リプレイ</button> <button type="button" class="js-advice" data-tab="last">飛び方の解説</button></div>
       </div>
+      <div class="replay-controls" id="replayControls" hidden><span id="replayClock">REPLAY ×0.5</span><button type="button" id="btnReplayStop">リプレイ終了</button></div>
     </div>
     <div class="toolbar">
       <button type="button" id="btnMute" aria-pressed="false">🔊 効果音：ON</button>
@@ -509,6 +544,57 @@ function runFlight(p,speed,angle,opt){
 
 /* ===== 状態 ===== */
 var state='ready', flight=null, trail=[], ghost=[], particles=[], lastTrailT=0;
+var stageChoice='field', challengeTarget=0, replay=null, lastCapture=null, celebration=null;
+var TARGETS=[10,20,30,40,50,60,70], ZONE_COLORS=['#ffbc3a','#3a9f66','#29a19e','#397eb3','#667a9e'];
+function landingScore(error){if(!Number.isFinite(error)||error<0||error>5)return 0;return Math.min(100,(6-Math.max(1,Math.ceil(error)))*20);}
+function resultScale(delta){
+  var colors=[4,3,2,1,0,0,1,2,3,4],h='<div class="challenge-scale">';
+  colors.forEach(function(i){h+='<i style="background:'+ZONE_COLORS[i]+'"></i>';});
+  h+='<b class="challenge-mark" style="left:'+clamp(50+delta*10,0,100).toFixed(2)+'%"></b></div><div class="challenge-ticks"><span>−5m</span><span>目標</span><span>+5m</span></div>';
+  return h;
+}
+function visualFlying(){return state==='flying'||state==='replay';}
+function scenery(){return flight&&flight.stage?flight.stage:stageChoice;}
+function goalX(){return flight?flight.target:challengeTarget;}
+function refreshScenario(){
+  var locked=state==='holding'||visualFlying();
+  $('#stageChoice').disabled=locked;$('#challengeChoice').disabled=locked;
+  $('#challengeHint').textContent=challengeTarget?'目標 '+challengeTarget+'m、±5m以内で得点。最初の接地で判定。':'風景は演出のみ（無風・同じ平地の物理計算）';
+  $('#scoreLegend').hidden=!challengeTarget;
+}
+$('#stageChoice').addEventListener('change',function(){stageChoice=this.value;resetToReady();refreshScenario();});
+$('#challengeChoice').addEventListener('change',function(){challengeTarget=Number(this.value)||0;resetToReady();refreshScenario();});
+function sampleFlight(force){
+  var a=flight.capture, sim=flight.sim, last=a[a.length-1], t=flight.elapsed;
+  if(force||!last||t-last.t>=1/30){
+    var p={t:t,s:sim.s.slice(),air:sim.tAir,landed:sim.landed,landT:sim.landT};
+    if(last&&Math.abs(last.t-t)<1e-8)a[a.length-1]=p;else a.push(p);
+  }
+}
+function beginReplay(){
+  if(state!=='landed'||!lastCapture||lastCapture.samples.length<2)return;
+  replay={original:flight,trail:trail,ghost:ghost,samples:lastCapture.samples,time:0,i:0};
+  flight=Object.assign({},flight,{sim:Object.assign({},flight.sim,{s:replay.samples[0].s.slice(),tAir:0,landed:false,landT:null})});
+  celebration=null;state='replay';trail=[];ghost=[];particles=[];resultAnim=null;cinematic.blend=0;effectTime=0;cam.x=flight.sim.s[0];cam.scale=readyScale();
+  $('#result').hidden=true;$('#replayControls').hidden=false;refreshScenario();
+}
+function stopReplay(){
+  if(!replay)return;
+  flight=replay.original;trail=replay.trail;ghost=replay.ghost;replay=null;state='landed';particles=[];
+  cam.x=flight.sim.s[0];cinematic.blend=0;
+  $('#replayControls').hidden=true;$('#result').hidden=false;$('#rDist').textContent=flight.sim.s[0].toFixed(2)+' m';
+  refreshScenario();
+}
+function advanceReplay(dtw){
+  var r=replay,a=r.samples,end=a[a.length-1].t;r.time=Math.min(end,r.time+dtw*.5);
+  while(r.i+1<a.length&&a[r.i+1].t<=r.time){r.i++;var q=a[r.i];trail.push([q.s[0],q.s[1],Math.hypot(q.s[2],q.s[3]),q.s[4]]);}
+  var p=a[r.i],q=a[Math.min(r.i+1,a.length-1)],f=q.t>p.t?(r.time-p.t)/(q.t-p.t):0,sim=flight.sim;
+  sim.s=p.s.map(function(v,i){return lerp(v,q.s[i],f);});sim.tAir=lerp(p.air,q.air,f);sim.landed=p.landed;sim.landT=p.landT;
+  $('#replayClock').textContent='REPLAY ×0.5　'+r.time.toFixed(1)+' / '+end.toFixed(1)+'s';
+  if(r.time>=end)stopReplay();
+}
+$('#btnReplay').addEventListener('click',beginReplay);
+$('#btnReplayStop').addEventListener('click',stopReplay);
 var hand={x:0,y:1.5,samples:[],p0:null,pl0:null,cur:null,valid:false,speed:0,angle:0};
 var slow={t:99};
 var resultAnim=null, comments=[], lastRecord=null;
@@ -560,6 +646,38 @@ var Snd={ctx:null,master:null,windG:null,windF:null,noise:null,muted:false,
       var f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
       var g2=c.createGain();g2.gain.setValueAtTime(0.4,t);g2.gain.exponentialRampToValueAtTime(0.0001,t+0.1);
       src.connect(f);f.connect(g2);g2.connect(this.master);src.start(t);src.stop(t+0.12);
+    }catch(e){}
+  },
+  success:function(score){
+    // 短いオリジナルのUIベル。ゲーム中の音量・ミュート設定に従う。
+    if(this.muted||score<=0||!this.ctx)return;
+    try{var c=this.ctx,t=c.currentTime+.045,tones=score===100?[950,1420,1900]:[740+score*2,1120+score*3];
+      tones.forEach(function(hz,i){var o=c.createOscillator(),g=c.createGain(),st=t+i*.045;o.type='sine';o.frequency.setValueAtTime(hz,st);g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.28/(i+1),st+.012);g.gain.exponentialRampToValueAtTime(.0001,st+.27);o.connect(g);g.connect(Snd.master);o.start(st);o.stop(st+.28);});
+    }catch(e){}
+  },
+  perfect:function(){
+    if(this.muted||!this.ctx)return;
+    try{
+      var c=this.ctx,t=c.currentTime+.025,master=this.master;
+      // Short, original brass-style celebratory stinger synthesized locally.
+      // The final chord is voiced quietly to avoid a loud jump from the usual UI bell.
+      var notes=[
+        [349.23,0.00,.12,.16],[523.25,.14,.12,.16],[587.33,.28,.16,.18],
+        [698.46,.46,.48,.20],[440,.46,.47,.085],[523.25,.46,.47,.07],
+        [349.23,.46,.46,.065]
+      ];
+      notes.forEach(function(n){
+        var o=c.createOscillator(),h=c.createOscillator(),g=c.createGain(),g2=c.createGain(),f=c.createBiquadFilter(),st=t+n[1],end=st+n[2];
+        o.type='triangle';h.type='sine';o.frequency.setValueAtTime(n[0],st);h.frequency.setValueAtTime(n[0]*2,st);
+        g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(n[3],st+.018);g.gain.setValueAtTime(n[3]*.8,end-.065);g.gain.exponentialRampToValueAtTime(.0001,end);
+        g2.gain.setValueAtTime(.15,st);h.connect(g2);g2.connect(g);o.connect(g);f.type='lowpass';f.frequency.setValueAtTime(3500,st);g.connect(f);f.connect(master);o.start(st);h.start(st);o.stop(end+.015);h.stop(end+.015);
+      });
+      // Two soft cracker pops use the same generated noise buffer as flight SFX.
+      if(this.noise)[.04,.10].forEach(function(delay){
+        var source=c.createBufferSource(),filter=c.createBiquadFilter(),g=c.createGain(),st=t+delay;
+        source.buffer=Snd.noise;filter.type='highpass';filter.frequency.value=1100;g.gain.setValueAtTime(.16,st);g.gain.exponentialRampToValueAtTime(.0001,st+.115);
+        source.connect(filter);filter.connect(g);g.connect(master);source.start(st);source.stop(st+.13);
+      });
     }catch(e){}
   },
   wind:function(v){
@@ -724,34 +842,7 @@ function ridge(horizon,shift,amp,color,spacing,seed){
   }
   pts.push([W+spacing,H]);shape(pts,color);
 }
-function sideLandscape(){
-  var ground=H*.84, s=cam.scale,shift=cam.x;
-  sky(ground,shift,1);
-  ridge(ground,shift*s*.045,H*.24,'#a1c4d5',W*.11,21);
-  ridge(ground,shift*s*.10,H*.15,'#79adac',W*.085,92);
-  ridge(ground,shift*s*.20,H*.095,'#80b68c',W*.075,150);
-  // 中景の木立。地表は物理座標と同じ位置を維持。
-  var baseX=Math.floor((shift*s*.30)/60);
-  for(var i=-2;i<W/60+2;i++){
-    var n=i-baseX, x=i*60+((shift*s*.30)%60+60)%60;
-    var h=H*(.036+.045*hash(n+230)),y=ground-H*.026;
-    if(hash(n+520)>.3){ctx.fillStyle='#548d79';ctx.fillRect(x-1,y-h*.55,3,h*.65);ellipse(x,y-h*.57,h*.47,h*.61,'#5c9b7d');}
-  }
-  ctx.fillStyle=gradient(ground,H,['#91c34d','#4f8d33']);ctx.fillRect(0,ground,W,H-ground);
-  ctx.fillStyle='#cce394';ctx.fillRect(0,ground-1,W,2);
-  var xl=cam.x+(W*.66-W)/s-1,xr=cam.x+W*.66/s+1;
-  for(var m=Math.floor(xl*5);m<=Math.ceil(xr*5);m++){
-    var xx=SXf(m/5),r=hash(m+34);
-    ctx.strokeStyle=r>.5?'#4c902c':'#bbd66c';ctx.lineWidth=1.1;
-    for(var j=0;j<3;j++){var by=ground+H*.04+j*H*.037;ctx.beginPath();ctx.moveTo(xx+j*5,by+4);ctx.lineTo(xx+j*5-2-r*3,by-3-r*5);ctx.stroke();}
-  }
-  ctx.textAlign='center';ctx.font='600 '+Math.round(clamp(s*.09,10,14))+'px sans-serif';
-  for(var m=Math.max(0,Math.floor(xl));m<=xr;m++){
-    var x=SXf(m),big=m%5===0;ctx.fillStyle=big?'#f8ffe9':'rgba(241,255,225,.7)';ctx.fillRect(x,ground,big?2:1,big?15:7);
-    if(m>0&&(big||s>110)){ctx.fillStyle='#244c35';ctx.fillText(m+'m',x,ground+28);}
-  }
-  var X0=SXf(0);ctx.fillStyle='#fff2b5';ctx.fillRect(X0-2,ground-3,4,20);ctx.fillStyle='#31553c';ctx.font='11px sans-serif';ctx.fillText('START',X0,ground+29);
-}
+function sideLandscape(){richSide();}
 // 簡易3D投影: X=飛行方向、Y=高度、Z=横方向。近接面でクリップ。
 var cp=null;
 function cameraPoint(p){
@@ -779,36 +870,274 @@ function makeCamera(s,dt){
   cp={x:fp?s[0]+.16:s[0]-(.78+speed*.022),y:fp?Math.max(.10,s[1]+.035):Math.max(.52,s[1]+.52),z:fp?0:.36,
     cy:Math.cos(yaw),sy:Math.sin(yaw),ct:Math.cos(p),st:Math.sin(p),f:H*.5/Math.tan(cinematic.fov*D2R/2)};
 }
-function flightLandscape(){
-  var hz=H*.5+cp.f*cp.st/cp.ct;
-  sky(hz,cp.x*.12,1.1);
-  var h=clamp(hz,-H,2*H);
-  ridge(h,cp.x*.75,H*.17,'#accbd7',W*.1,70);
-  ridge(h,cp.x*1.4,H*.075,'#82b49e',W*.09,33);
-  ctx.fillStyle=gradient(h,H,['#a6c879','#75aa44','#477b30']);ctx.fillRect(0,Math.max(0,h),W,H-Math.max(0,h));
-  // 草原の刈り目と草の小片は世界座標に固定。高度が下がるほど強いオプティカルフロー。
-  var first=Math.floor(cp.x/2)*2;
-  for(var i=24;i>=-1;i--){var x=first+i*2;poly3([[x,0,-38],[x+1,0,-38],[x+1,0,38],[x,0,38]],'rgba(222,239,128,.10)');}
-  for(var j=-4;j<=4;j++){var z=j*1.8;line3([first-2,.002,z],[first+46,.002,z],'rgba(232,245,174,.14)',1);}
-  // 遠方の植生
-  var treeIndex=Math.floor(cp.x/2.8);
-  for(var i=18;i>=0;i--){for(var side=-1;side<=1;side+=2){var ti=treeIndex+i,x=ti*2.8,z=side*(4.2+hash(ti+side)*5),height=.42+hash(ti*3+side)*.65;
-    var p=project([x,0,z]),t=project([x,height,z]);if(!p||!t)continue;var rh=Math.abs(p[1]-t[1]);
-    if(p[0]<-rh||p[0]>W+rh||rh>H*2)continue;
-    ctx.fillStyle='#657b49';ctx.fillRect(p[0]-rh*.035,t[1]+rh*.54,rh*.07,rh*.46);
-    ellipse(t[0],t[1]+rh*.35,rh*.29,rh*.40,'#5f985d');ellipse(t[0]-rh*.10,t[1]+rh*.30,rh*.19,rh*.32,'#78ae68');
-  }}
-  for(var i=14;i>=-1;i--){var x0=Math.floor(cp.x)+i;
-    for(var j=-7;j<=7;j++){var seed=x0*71+j*13, x=x0+hash(seed), z=j*.65+hash(seed+9)*.46, a=project([x,0,z]), b=project([x+.025,.045+hash(seed+5)*.075,z+.025]);
-      if(a&&b&&a[0]>-15&&a[0]<W+15&&a[1]>0&&a[1]<H+15&&a[2]<15){ctx.strokeStyle=hash(seed+8)>.5?'rgba(49,113,38,.62)':'rgba(213,239,124,.58)';ctx.lineWidth=clamp(cp.f*.009/a[2],.65,3);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
-    }
-  }
-  // 5mごとの距離標識（世界の距離はそのまま）
-  for(var m=Math.max(0,Math.ceil(cp.x/5)*5);m<cp.x+35;m+=5){var a=project([m,.34,-1.5]),b=project([m,0,-1.5]);if(!a||!b||a[0]<-50||a[0]>W+50)continue;
-    var sz=clamp(cp.f*.13/a[2],4,55);line3([m,0,-1.5],[m,.34,-1.5],'#dfeadc',Math.max(1,sz*.12));
-    ctx.fillStyle='#fcf9d8';ctx.fillRect(a[0]-sz*.7,a[1]-sz*.4,sz*1.4,sz*.8);ctx.font='bold '+Math.max(6,sz*.49)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#365936';if(sz>7)ctx.fillText(m+'m',a[0],a[1]+sz*.18);
+function flightLandscape(){richFlight();drawGoal3();}
+// v3.6.1: stage design. All scenery is graphical only; z-axis floor, physics, and launch remain unchanged.
+var SCENES={
+  field:{sky:['#397cb4','#9dcce4','#e7f0df'],far:'#8eaeb0',mid:'#729a86',near:'#4f805b',floor:['#a9bc70','#849c4c','#526d36'],accent:'#f0d69b'},
+  river:{sky:['#3a87bb','#b4d9e8','#ecf1e7'],far:'#a2bec4',mid:'#75a3a7',near:'#5b8990',floor:['#b7c881','#799a58','#506d41'],accent:'#edf1ad'},
+  coast:{sky:['#256ca3','#81c6e5','#e8f4ef'],far:'#91b6c6',mid:'#78a7bd',near:'#6c9da9',floor:['#eee0b6','#dbbf92','#b49167'],accent:'#fff4d2'}
+};
+function rnd(n){return hash(n*1.133+18.2);}
+function seg(x1,y1,x2,y2,col,w){ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function slopedRidge(h,shift,amp,col,seed,period){
+  var pts=[[-32,H]],sp=period||W*.39;
+  for(var x=-32;x<=W+32;x+=Math.max(6,W/110)){
+    var u=(x+shift)/sp,v=Math.sin(u*2.1+seed)*.36+Math.sin(u*4.7+seed*.83)*.18+Math.sin(u*9.2+seed)*.075+Math.sin(u*17+seed*2)*.027;
+    pts.push([x,h-amp*(.48+v)]);
+  }pts.push([W+32,H]);shape(pts,col);
+}
+function cloudBank(x,y,r,alpha,seed){
+  if(x<-r*4||x>W+r*4||y<-r*4)return;
+  var shade='rgba(106,153,179,'+(alpha*.20)+')',white='rgba(255,255,255,'+alpha+')';
+  ellipse(x,y+r*.40,r*2.0,r*.39,shade);
+  for(var i=0;i<8;i++){var a=r*(.5+.65*rnd(seed+i*7)),cx=x+(i-3.5)*r*.42,cy=y-r*(.1+.47*rnd(seed+10+i));ellipse(cx,cy,a,a*(.42+.20*rnd(seed+30+i)),white);}
+}
+function richSky(h,shift,scene){
+  var p=SCENES[scene];ctx.fillStyle=gradient(0,Math.max(H*.25,h),p.sky);ctx.fillRect(0,0,W,H);
+  var sx=W*.76+Math.sin(shift*.012)*W*.035,sy=clamp(h-H*.6,H*.08,H*.27);
+  var g=ctx.createRadialGradient(sx,sy,2,sx,sy,H*.23);
+  g.addColorStop(0,'rgba(255,250,205,.95)');g.addColorStop(.14,'rgba(255,245,195,.54)');g.addColorStop(.5,'rgba(255,252,225,.12)');g.addColorStop(1,'rgba(255,250,215,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  var per=W*1.45,o=((shift*2.2)%per+per)%per;
+  for(var i=-1;i<3;i++){var bx=i*per+o;cloudBank(bx+per*.17,h-H*.54,H*.058,.85,i+31);cloudBank(bx+per*.68,h-H*.31,H*.037,.72,i+64);cloudBank(bx+per*.41,h-H*.74,H*.025,.55,i+87);}
+}
+function drawTree(x,y,h,seed,kind){
+  if(h<2||x<-h||x>W+h||y<0||y>H+h)return;
+  var r=h*.31;
+  ellipse(x+h*.09,y+.02*h,r*.94,h*.066,'rgba(34,55,37,.19)');
+  seg(x,y,x-h*.015,y-h*.57,'#6a664f',Math.max(1,h*.045));
+  seg(x,y-h*.38,x+r*.28,y-h*.69,'#807558',Math.max(.6,h*.021));
+  var dark=kind==='coast'?'#62775b':'#315e47',mid=kind==='coast'?'#829568':'#4e8254',light=kind==='coast'?'#a2b47a':'#72995f';
+  ellipse(x,y-h*.64,r,r*1.15,dark);
+  for(var k=0;k<5;k++){var a=rnd(seed+k*3)*Math.PI*2,xx=x+Math.cos(a)*r*.47,yy=y-h*.66+Math.sin(a)*r*.63;ellipse(xx,yy,r*(.58+.17*rnd(seed+k+25)),r*.66,mid);}
+  ellipse(x-r*.27,y-h*.83,r*.57,r*.44,light);
+}
+function reed(x,y,h,seed){
+  if(h<2)return;
+  for(var k=0;k<5;k++){var spread=(k-2)*h*.12,top=y-h*(.65+.35*rnd(seed+k));seg(x+spread*.23,y,x+spread,top,k%2?'#657b41':'#a7a96a',Math.max(.5,h*.035));if(k%2===0)ellipse(x+spread,top,h*.033,h*.11,'#827647');}
+}
+function waterRipples(top,bottom,shift,col){
+  ctx.fillStyle=gradient(top,bottom,col);ctx.fillRect(0,top,W,bottom-top);
+  for(var k=0;k<8;k++){
+    var f=(k+2)/10,y=lerp(top,bottom,f*f);ctx.strokeStyle='rgba(240,255,248,'+(.08+f*.24)+')';ctx.lineWidth=.7+f;
+    ctx.beginPath();for(var x=-5;x<=W+5;x+=8){var yy=y+Math.sin(x*.04+shift*.3+k*1.9)*(1+f*1.5)+Math.sin(x*.09+k)*.47;if(x===-5)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);}ctx.stroke();
   }
 }
+function richSide(){
+  var sc=scenery(),g=H*.84,s=cam.scale,sh=cam.x;
+  if(sc==='gym'){gymSide(g,s,sh);metricSide(g,s);return;}
+  var p=SCENES[sc],coast=sc==='coast',river=sc==='river',h=g-(coast?H*.10:river?H*.12:0);
+  richSky(g,sh,sc);
+  slopedRidge(h,sh*s*.018,H*(coast?.17:.34),p.far,6);
+  slopedRidge(h,sh*s*.043,H*(coast?.075:.22),p.mid,13);
+  if(coast||river){
+    var top=h-H*(coast?.075:.06);
+    waterRipples(top,g-H*.055,sh,coast?['#6eb3ca','#3c99b6','#86c7c9']:['#779fae','#4b879c','#91b7b3']);
+    if(river){
+      // Distant continuous embankment and a bridge with arch spans.
+      var by=top-H*.018,step=W*.22,off=((sh*s*.043)%step+step)%step;
+      ctx.fillStyle='#a2aaa3';ctx.fillRect(0,by-6,W,5);
+      for(var i=-1;i<W/step+1;i++){var x=i*step+off;ctx.fillStyle='#a9b7b1';ctx.fillRect(x-3,by,7,H*.086);ctx.strokeStyle='#e2e1d4';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x+step*.5,by+step*.27,step*.53,Math.PI*1.16,Math.PI*1.84);ctx.stroke();}
+      seg(0,by-10,W,by-10,'#d5dbd2',1.5);
+    }else{
+      // Small cape and lighthouse, moving with distant parallax rather than the flight camera.
+      var lx=W*.83+Math.sin(sh*.014)*W*.08,ly=top-H*.008;
+      shape([[lx-45,ly],[lx-22,ly-9],[lx+24,ly-12],[lx+50,ly]],'#8ca2a0');
+      ctx.fillStyle='#f7f1e3';ctx.fillRect(lx-4,ly-H*.08,8,H*.08);ctx.fillStyle='#a85f43';ctx.fillRect(lx-6,ly-H*.085,12,5);ctx.fillStyle='#dfe5ce';ctx.fillRect(lx-4,ly-H*.105,8,H*.02);shape([[lx-7,ly-H*.105],[lx,ly-H*.12],[lx+7,ly-H*.105]],'#a85f43');
+    }
+  }else{
+    slopedRidge(g-H*.02,sh*s*.09,H*.145,p.near,31);
+    var stride=48,index=Math.floor(sh*s*.16/stride);
+    for(var i=-2;i<W/stride+2;i++){var n=i-index,x=i*stride+((sh*s*.16)%stride+stride)%stride;drawTree(x,g-H*.02,H*(.055+.065*rnd(n+260)),n+230,'field');}
+  }
+  ctx.fillStyle=gradient(g-H*.055,H,p.floor);ctx.fillRect(0,g-H*.055,W,H-g+H*.055);
+  if(river){ctx.fillStyle='#c1bfab';ctx.fillRect(0,g-H*.044,W,H*.016);seg(0,g-H*.043,W,g-H*.043,'#f0e8ce',1);}
+  if(coast){ctx.fillStyle='#d1c4a2';ctx.fillRect(0,g-H*.055,W,H*.014);seg(0,g-H*.056,W,g-H*.056,'#f7fff1',2);}
+  var step=Math.max(10,s*.11),off=((sh*s)%step+step)%step,ix=Math.floor(sh*s/step);
+  for(var i=-1;i<W/step+2;i++){
+    var x=i*step+off,n=i-ix;for(var j=0;j<3;j++){var y=g+H*(.018+j*.043)+rnd(n+10*j)*4;
+      if(coast){var a=rnd(n*11+j);seg(x,y,x+1+a*5,y+(a-.5)*2,'rgba(133,110,84,.26)',.75);if(a>.87)ellipse(x,y,2.1,1.2,'#c8b390');}
+      else{var hh=3+rnd(n+20*j)*H*.01;seg(x,y,x-2-rnd(n)*2,y-hh,'rgba(52,102,48,.56)',1);seg(x+3,y,x+5,y-hh*.64,'rgba(211,227,148,.55)',1);if(rnd(n+j*91)>.95)ellipse(x,y-hh,1.6,1.6,'#f3df9d');}
+    }
+  }
+  for(var j=-1;j<W/52+2;j++){var n=j-Math.floor(sh*s*.7/52),x=j*52+((sh*s*.7)%52+52)%52;if(rnd(n+13)>.53)reed(x,g-H*.027,H*(.025+.025*rnd(n+24)),n);}
+  seg(0,g,W,g,coast?'#efe1c4':'#d1e4a4',1.6);metricSide(g,s);
+}
+function metricSide(g,s){
+  var xl=cam.x+(W*.66-W)/s-1,xr=cam.x+W*.66/s+1;
+  ctx.font='600 '+Math.round(clamp(s*.092,10,14))+'px sans-serif';ctx.textAlign='center';
+  for(var m=Math.max(0,Math.floor(xl));m<=xr;m++){var x=SXf(m),big=m%5===0;ctx.fillStyle=big?'#fffbea':'rgba(255,250,225,.9)';ctx.fillRect(x,g,big?2:1,big?15:7);if(big||s>110){ctx.fillStyle='#274554';ctx.fillText(m===0?'START':m+'m',x,g+28);}}
+}
+function gymSide(g,s,sh){
+  ctx.fillStyle=gradient(0,g,['#657785','#bfc5c4','#e0d5be']);ctx.fillRect(0,0,W,H);
+  var step=Math.max(110,W*.25),off=((sh*s*.26)%step+step)%step;
+  ctx.fillStyle='#78919b';ctx.fillRect(0,H*.11,W,H*.035);
+  for(var i=-1;i<W/step+2;i++){
+    var x=i*step+off,w=step-30;
+    // Roof girders and angled trusses; translucent high windows.
+    shape([[x,0],[x+11,0],[x+step*.64,H*.12],[x+step*.55,H*.12]],'#7f9095');
+    seg(x,H*.105,x+step,H*.105,'#4b606c',5);seg(x,H*.105,x+step*.5,0,'#6d8188',3);
+    ctx.fillStyle=gradient(H*.18,H*.47,['#a8cede','#e7f0e2']);ctx.fillRect(x+15,H*.18,w,H*.29);
+    ctx.strokeStyle='#74858b';ctx.lineWidth=3;ctx.strokeRect(x+15,H*.18,w,H*.29);
+    for(var k=1;k<=2;k++)seg(x+15+w*k/3,H*.18,x+15+w*k/3,H*.47,'#80959d',2);
+    seg(x+15,H*.32,x+15+w,H*.32,'#a5b0af',1.5);
+    ctx.fillStyle='#88989b';ctx.fillRect(x+3,H*.12,8,g-H*.12);
+    ctx.fillStyle=gradient(g-H*.18,g,['#b39a75','#987c62']);ctx.fillRect(x+13,g-H*.18,w+5,H*.18);
+    for(var k=0;k<w;k+=7)seg(x+13+k,g-H*.18,x+13+k,g,'#8d7962',.6);
+    // doors with kick plates and wall protection
+    if(i%2===0){ctx.fillStyle='#737e78';ctx.fillRect(x+step*.64,g-H*.28,step*.22,H*.28);ctx.fillStyle='#aabbb9';ctx.fillRect(x+step*.67,g-H*.255,step*.16,H*.095);ctx.fillStyle='#394e55';ctx.fillRect(x+step*.81,g-H*.14,3,12);}
+    // banks of ceiling lights
+    var lx=x+step*.48,ly=H*.06;ctx.fillStyle='#4b5f68';ctx.fillRect(lx-27,ly-2,54,8);ctx.fillStyle='#fff7db';ctx.fillRect(lx-25,ly,50,4);
+  }
+  ctx.fillStyle=gradient(g,H,['#ddc18c','#bb8d58']);ctx.fillRect(0,g,W,H-g);
+  for(var y=g+6;y<H;y+=7)seg(0,y,W,y,'rgba(127,83,44,.30)',.65);
+  var ww=Math.max(18,s*.16),o=((sh*s)%ww+ww)%ww;for(var i=-1;i<W/ww+1;i++)seg(i*ww+o,g,i*ww+o,H,'rgba(120,77,43,.36)',.8);
+  seg(0,g+H*.042,W,g+H*.042,'#f5edcf',2);seg(0,g,W,g,'#817768',2);
+}
+function flatStrip(x0,x1,z0,z1,color,y){y=y||0;poly3([[x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]],color);}
+function waterbank(x,sc){return -3.2-.80*Math.sin(x*.19)-.35*Math.sin(x*.43+(sc==='coast'?2:0));}
+function groundBand(x0,x1,z0,z1,z2,z3,fill,y){y=y||0;poly3([[x0,y,z0],[x1,y,z1],[x1,y,z2],[x0,y,z3]],fill);}
+function richFlight(){
+  var sc=scenery(),hz=H*.5+cp.f*cp.st/cp.ct,h=clamp(hz,-H,2*H);
+  if(sc==='gym'){gymFlight();metricFlight();return;}
+  var p=SCENES[sc],coast=sc==='coast',river=sc==='river',f=Math.floor(cp.x/2)*2;
+  richSky(hz,cp.x*.12,sc);
+  slopedRidge(h,cp.x*.32,H*(coast?.09:.21),p.far,6,W*.46);
+  slopedRidge(h,cp.x*.66,H*(coast?.05:.12),p.mid,13,W*.32);
+  if(sc==='field')slopedRidge(h,cp.x*1.4,H*.073,p.near,31,W*.28);
+  var g=clamp(h,0,H);
+  ctx.fillStyle=gradient(g,H,p.floor);ctx.fillRect(0,g,W,H-g);
+  // Ground tiles have deterministic, natural variations instead of runway-like bands.
+  for(var i=29;i>=-1;i--){
+    var x=f+i*2,b0=waterbank(x,sc),b1=waterbank(x+2,sc),n=Math.floor(x/2);
+    if(coast||river){
+      groundBand(x,x+2,-40,-40,b1,b0,coast?'#599cb6':'#568d9b');
+      for(var j=0;j<3;j++){var z0=b0-1.4-j*3.2,z1=b1-1.4-j*3.2;
+        groundBand(x,x+2,z0-.6,z1-.6,z1,z0,coast?['#92c8cd','#74b6bf','#64a6b8'][j]:['#79a8ab','#659da3','#5b949f'][j],.004);
+      }
+      if(river){groundBand(x,x+2,b0,b1,b1+.7,b0+.7,'#b6b7a5',.006);groundBand(x,x+2,b0+.7,b1+.7,b1+1.05,b0+1.05,'#d5cabb',.007);}
+      else{groundBand(x,x+2,b0,b1,b1+.45,b0+.45,'#bda98b',.004);groundBand(x,x+2,b0-.17,b1-.17,b1+.09,b0+.09,'#eff7e5',.007);}
+      // Foam/water glints, anchored in world coordinates.
+      for(var q=0;q<4;q++){var zz=b0-1.5-q*1.9-rnd(n*13+q)*1.7;line3([x+.1,.009,zz],[x+1.2+rnd(n+q)*.5,.009,zz+.12],coast?'rgba(235,254,247,.46)':'rgba(224,244,230,.25)',.85);}
+    }
+    var from=coast||river?b0+1:-13;
+    var to=coast||river?b1+1:-13;
+    groundBand(x,x+2,from,to,14,14,coast?'#dbc399':'#8ba35c');
+    if(river){groundBand(x,x+2,-40,-40,-12.5,-12.5,'#829b66');groundBand(x,x+2,-12.5,-12.5,-12.1,-12.1,'#bcc4ae',.004);}
+    for(var q=0;q<7;q++){
+      var zx=from+.3+(14-from-.6)*rnd(n*71+q*12),dx=.2+rnd(n*7+q)*1.15,zz=.18+rnd(n*23+q)*.66,xx=x+rnd(n*37+q)*1.2;
+      poly3([[xx,.006,zx],[xx+dx*.60,.006,zx-zz*.15],[xx+dx,.006,zx+zz*.38],[xx+dx*.7,.006,zx+zz],[xx,.006,zx+zz*.74]],coast?(q%2?'rgba(175,143,101,.12)':'rgba(253,240,198,.24)'):(q%2?'rgba(50,100,44,.10)':'rgba(202,220,144,.20)'));
+    }
+    for(var j=0;j<4;j++){
+      var z=from+(14-from)*(j/4)+rnd(n*13+j)*.6;
+      if(coast)flatStrip(x+.15,x+.43+rnd(n+j)*.48,z,z+.07,'rgba(141,116,88,.28)',.006);
+      else flatStrip(x+.2,x+.5+rnd(n+j)*.7,z,z+.18,'rgba(182,203,126,.17)',.006);
+    }
+    if(river){flatStrip(x,x+2,3.9,5.1,'#bebbad',.012);line3([x,.016,4.5],[x+.9,.016,4.5],'rgba(246,244,218,.76)',1.1);}
+  }
+  // Tree rows and dune grass create near/far scale cues. Only sparse geometry is projected.
+  var idx=Math.floor(cp.x/3.7);
+  for(var i=15;i>=-1;i--){
+    var n=idx+i,x=n*3.7+.42*rnd(n+4),zz=4.9+rnd(n*7)*3.5;
+    if(!coast||rnd(n+89)>.58){
+      var obj=project([x,0,zz]),top=project([x,coast?.52:.88+rnd(n*9)*1.0,zz]);
+      if(obj&&top){var hh=Math.abs(obj[1]-top[1]);if(hh<H*1.9&&hh>2)drawTree(obj[0],obj[1],hh,n,sc);}
+    }
+    if(sc==='field'||river){var zl=river?waterbank(x,sc)-10:-6.1-rnd(n*9)*4,obj2=project([x,0,zl]),top2=project([x,.8+rnd(n*7)*1.1,zl]);if(obj2&&top2){var hh=Math.abs(obj2[1]-top2[1]);if(hh<H*1.8)drawTree(obj2[0],obj2[1],hh,n+107,sc);}}
+  }
+  // Shallow beach or river bank reeds, clusters of flowers and stones on the ground.
+  var base=Math.floor(cp.x);
+  for(var i=13;i>=-1;i--){var x=base+i;
+    for(var j=0;j<10;j++){
+      var seed=x*83+j*19,xx=x+rnd(seed),z=(j-4.5)*.82+rnd(seed+3)*.32;
+      if((coast||river)&&z<waterbank(xx,sc)+.52)continue;
+      var a=project([xx,.008,z]),b=project([xx+.02,coast?.018:.045+rnd(seed+5)*.073,z+.025]);
+      if(!a||!b||a[0]<-8||a[0]>W+8||a[1]<0||a[1]>H+8||a[2]>15)continue;
+      var size=clamp(cp.f*.012/a[2],.65,3);
+      if(coast){ellipse(a[0],a[1],size*1.5,size*.60,rnd(seed+8)>.52?'rgba(119,101,76,.34)':'rgba(255,249,220,.48)');if(rnd(seed+13)>.94)reed(a[0],a[1],size*5,seed);}
+      else{seg(a[0],a[1],b[0],b[1],rnd(seed+8)>.5?'rgba(42,99,48,.65)':'rgba(217,235,148,.66)',size);if(rnd(seed+9)>.95)ellipse(b[0],b[1],size*.9,size*.9,'#f4dd91');}
+    }
+  }
+  if(river){var bx=Math.ceil((cp.x+7)/32)*32;drawBridge(bx);}
+  if(coast){var lx=Math.ceil((cp.x+24)/46)*46;drawLighthouse(lx,-19);}
+  metricFlight();
+}
+function drawBridge(x){
+  // Bridge lies beyond the flight corridor, over water only.
+  poly3([[x-1,.85,-14],[x+1,.85,-14],[x+1,.85,-2.6],[x-1,.85,-2.6]],'#bdbdb3');
+  for(var j=0;j<4;j++){var z=-14+j*3.3;poly3([[x-1,0,z],[x-1,.83,z],[x+1,.83,z],[x+1,0,z]],'#8f9e97');}
+  for(var side of [-1,1]){line3([x+side,1.08,-14],[x+side,1.08,-2.6],'#e4e6d8',2);for(var j=0;j<8;j++){var z=-14+j*1.55;line3([x+side,.85,z],[x+side,1.08,z],'#d4d9d1',1);}}
+}
+function drawLighthouse(x,z){
+  poly3([[x-.7,0,z-.55],[x+.7,0,z-.55],[x+.7,0,z+.55],[x-.7,0,z+.55]],'#8b9891');
+  for(var i=0;i<6;i++){var a=i*Math.PI/3,b=(i+1)*Math.PI/3;poly3([[x+.25*Math.cos(a),0,z+.25*Math.sin(a)],[x+.25*Math.cos(b),0,z+.25*Math.sin(b)],[x+.17*Math.cos(b),2.2,z+.17*Math.sin(b)],[x+.17*Math.cos(a),2.2,z+.17*Math.sin(a)]],i%2?'#e9e6d4':'#fff4dd');}
+  var p=project([x,2.31,z]);if(p){var r=clamp(cp.f*.24/p[2],1,16);ellipse(p[0],p[1],r,r*.45,'#ad694a');ellipse(p[0],p[1]-r*.4,r*.58,r*.3,'#fff1b0');}
+}
+function metricFlight(){
+  for(var m=Math.max(0,Math.ceil(cp.x/5)*5);m<cp.x+70;m+=5){var a=project([m,.34,1.6]);if(!a||a[0]<-50||a[0]>W+50)continue;
+    var sz=clamp(cp.f*.12/a[2],4,55);line3([m,0,1.6],[m,.34,1.6],'#e4e9dc',Math.max(1,sz*.10));ctx.fillStyle='#f9f2d4';ctx.fillRect(a[0]-sz*.68,a[1]-sz*.40,sz*1.36,sz*.8);ctx.strokeStyle='#8b9d83';ctx.lineWidth=.7;ctx.strokeRect(a[0]-sz*.68,a[1]-sz*.40,sz*1.36,sz*.8);ctx.font='600 '+Math.max(6,sz*.49)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#36504b';if(sz>7)ctx.fillText(m+'m',a[0],a[1]+sz*.18);
+  }
+}
+function gymFlight(){
+  var first=Math.floor(cp.x/5)*5,end=first+65,begin=first-5,wall=7,ceiling=6.5;
+  ctx.fillStyle='#c4ccd0';ctx.fillRect(0,0,W,H);
+  // actual projected walls, ceiling and floor, no screen-space movement trick.
+  poly3([[begin,ceiling,-wall],[end,ceiling,-wall],[end,ceiling,wall],[begin,ceiling,wall]],'#b5c1c6');
+  for(var side of [-1,1]){
+    var z=side*wall,inside=z-side*.015;
+    poly3([[begin,0,z],[end,0,z],[end,ceiling,z],[begin,ceiling,z]],'#ddd8c8');
+    poly3([[begin,0,inside],[end,0,inside],[end,1.25,inside],[begin,1.25,inside]],'#aa9274');
+    poly3([[begin,5.25,inside],[end,5.25,inside],[end,ceiling,inside],[begin,ceiling,inside]],'#8fa1a8');
+    for(var i=11;i>=-1;i--){var x=first+i*5;
+      poly3([[x,0,inside],[x+.15,0,inside],[x+.15,ceiling,inside],[x,ceiling,inside]],'#8c999c');
+      var iz=inside-side*.020;
+      poly3([[x+.55,2.9,iz],[x+4.45,2.9,iz],[x+4.45,5.05,iz],[x+.55,5.05,iz]],'#75949d');
+      poly3([[x+.63,2.98,iz-side*.01],[x+4.37,2.98,iz-side*.01],[x+4.37,4.97,iz-side*.01],[x+.63,4.97,iz-side*.01]],'#c4dfe5');
+      var light=iz-side*.02;
+      line3([x+.55,3.98,light],[x+4.45,3.98,light],'#839da7',2);for(var j=1;j<=2;j++)line3([x+.55+3.9*j/3,2.9,light],[x+.55+3.9*j/3,5.05,light],'#869ba3',2);
+      if(i%3===0){poly3([[x+1.7,.02,iz],[x+3.25,.02,iz],[x+3.25,2.2,iz],[x+1.7,2.2,iz]],'#7e8a83');poly3([[x+1.84,1.40,light],[x+3.1,1.4,light],[x+3.1,2.04,light],[x+1.84,2.04,light]],'#a6b9bc');}
+    }
+  }
+  poly3([[begin,0,-wall],[end,0,-wall],[end,0,wall],[begin,0,wall]],'#d0ac79');
+  for(var i=34;i>=-2;i--){var x=first+i*1.8;
+    for(var j=-5;j<=4;j++){var z=j*1.4,n=Math.floor(x*10)+j*53;flatStrip(x,x+1.8,z,z+1.4,['#d5b383','#dab988','#d2ac7b','#dcb784'][Math.floor(rnd(n)*4)],.003);if(j%2===0){for(var pz=0;pz<1.39;pz+=.35){var xx=x+(Math.floor(rnd(n+pz*10)*4)*.39);line3([xx,.005,z+pz],[xx,.005,z+pz+.35],'rgba(130,90,61,.23)',.65);}}}
+  }
+  for(var i=-23;i<=23;i++){var z=i*.30;line3([begin,.007,z],[end,.007,z],'rgba(140,96,59,.28)',.65);}
+  // volleyball / basketball court markings; dimensions are visual scenery only
+  for(var side of [-1,1]){line3([begin,.012,side*4.8],[end,.012,side*4.8],'#fff0d4',2.3);line3([begin,.012,side*3.0],[end,.012,side*3.0],'#779180',1.15);}
+  var start=Math.floor(cp.x/18)*18;
+  for(var i=-1;i<5;i++){var x=start+i*18;line3([x,.014,-4.8],[x,.014,4.8],'#fff0d4',2.1);
+    for(var j=0;j<28;j++){var a=j*Math.PI*2/28,b=a+Math.PI*2/28;line3([x+1.45*Math.cos(a),.014,1.45*Math.sin(a)],[x+1.45*Math.cos(b),.014,1.45*Math.sin(b)],'#fff0d4',1.8);}
+    line3([x+6,.014,-3.0],[x+6,.014,3.0],'#779180',1.15);
+  }
+  // Wall-mounted sports markings and equipment outside the flight corridor.
+  for(var i=0;i<4;i++){var bx=Math.floor(cp.x/18)*18+i*18+8,zz=-6.88;
+    poly3([[bx-.65,2.45,zz],[bx+.65,2.45,zz],[bx+.65,3.2,zz],[bx-.65,3.2,zz]],'#f7f6eb','#657f86',1);
+    poly3([[bx-.28,2.58,zz+.02],[bx+.28,2.58,zz+.02],[bx+.28,2.93,zz+.02],[bx-.28,2.93,zz+.02]],'rgba(0,0,0,0)','#ac7652',1);
+    var cc=[bx,2.52,zz+.42];for(var j=0;j<16;j++){var a=j*Math.PI/8,b=a+Math.PI/8;line3([cc[0]+.25*Math.cos(a),cc[1],cc[2]+.25*Math.sin(a)],[cc[0]+.25*Math.cos(b),cc[1],cc[2]+.25*Math.sin(b)],'#c5783a',2);if(j%2===0)line3([cc[0]+.25*Math.cos(a),cc[1],cc[2]+.25*Math.sin(a)],[cc[0]+.13*Math.cos(a),cc[1]-.28,cc[2]+.13*Math.sin(a)],'#e8e4d1',.7);}
+  }
+  // Suspended roof trusses, light fixtures and warm reflected window patches.
+  for(var i=12;i>=-1;i--){var x=first+i*5;
+    line3([x,5.48,-7],[x,5.48,7],'#526977',clamp(cp.f*.07/Math.max(1,x-cp.x),1,7));
+    line3([x,5.48,-7],[x,6.48,0],'#778e96',2);line3([x,6.48,0],[x,5.48,7],'#778e96',2);
+    for(var j=-2;j<=2;j+=2){poly3([[x-.55,5.42,j-.36],[x+.55,5.42,j-.36],[x+.55,5.42,j+.36],[x-.55,5.42,j+.36]],'#5c6b73');poly3([[x-.48,5.39,j-.27],[x+.48,5.39,j-.27],[x+.48,5.39,j+.27],[x-.48,5.39,j+.27]],'#fff7d9');}
+  }
+}
+function drawGoalSide(){
+  var t=goalX();if(!t)return;
+  var g=H*.84,x=SXf(t);
+  if(SXf(t-5)<0||SXf(t+5)>W)return;
+  for(var i=5;i>=1;i--){ctx.fillStyle=ZONE_COLORS[i-1];ctx.fillRect(SXf(t+i),g-3,SXf(t+i-1)-SXf(t+i),20);ctx.fillRect(SXf(t-i+1),g-3,SXf(t-i)-SXf(t-i+1),20);}
+  ctx.strokeStyle='#fdf9e7';ctx.lineWidth=2;for(var i=-5;i<=5;i++){var px=SXf(t+i);ctx.beginPath();ctx.moveTo(px,g-3);ctx.lineTo(px,g+17);ctx.stroke();}
+  if(x>=-28&&x<=W+28){seg(x,g-26,x,g+21,'#fff5d2',2.5);ctx.fillStyle='#183b59';ctx.fillRect(x-27,g-46,54,21);ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(t+'m',x,g-31);}
+}
+function drawGoal3(){
+  var t=goalX();if(!t)return;
+  for(var i=5;i>=1;i--){var c=ZONE_COLORS[i-1];flatStrip(t-i,t-i+1,-1.4,1.4,c,.019);flatStrip(t+i-1,t+i,-1.4,1.4,c,.019);}
+  for(var i=-5;i<=5;i++)line3([t+i,.023,-1.4],[t+i,.023,1.4],'#fff9e5',i===0?3:1.1);
+  for(var i of [-1,1]){line3([t,0,i*1.48],[t,.72,i*1.48],'#fff4cf',2.8);poly3([[t,.72,i*1.48],[t,.47,i*1.48],[t,.60,i*.85]],'#ffbc3a');}
+  var p=project([t,.84,0]);if(p&&p[0]>0&&p[0]<W&&p[1]>0&&p[1]<H){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#173b5c';ctx.fillRect(p[0]-28,p[1]-15,56,21);ctx.fillStyle='#fff';ctx.fillText(t+'m',p[0],p[1]);}
+}
+
 function planeWorld(s,body,sp,y,z){
   var a=(body.xcg-sp)*VS,b=y*VS,th=s[4];return [s[0]+a*Math.cos(th)-b*Math.sin(th),s[1]+a*Math.sin(th)+b*Math.cos(th)+.028*(VS-1),z*VS];
 }
@@ -910,15 +1239,16 @@ function drawImmersive(){
     var mid=H*.5;ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(W*.5-13,mid);ctx.lineTo(W*.5-4,mid);ctx.moveTo(W*.5+4,mid);ctx.lineTo(W*.5+13,mid);ctx.stroke();
   }
   for(var i=0;i<particles.length;i++){var q=particles[i],v=project([q.x,q.y,(hash(i+21)-.5)*.37]);if(v)ellipse(v[0],v[1],clamp(q.r*cp.f/v[2],1,9),clamp(q.r*cp.f/v[2],1,9),'rgba(218,207,160,'+clamp(q.life/.6,0,.6)+')');}
-  if(state==='flying'&&!flight.sim.landed)speedStreaks(Math.hypot(s[2],s[3]),true);
+  if(visualFlying()&&!flight.sim.landed)speedStreaks(Math.hypot(s[2],s[3]),true);
 }
 // 視点と没入操作。構え中は従来の横視点を使う。
 var lastViewUI='';
 function updateViewUI(){
   var statusKey=state+'|'+viewMode;if(statusKey===lastViewUI)return;lastViewUI=statusKey;
   document.querySelectorAll('[data-view]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.view===viewMode));});
-  var active=flight&&state==='flying'&&viewMode!=='side';
-  $('#viewStatus').textContent=active?(viewMode==='chase'?'追尾視点':'機首視点'):(state==='flying'?'観測視点':state==='landed'?'飛行結果・観測視点':'投射準備・横から投げる');
+  var active=flight&&visualFlying()&&viewMode!=='side';
+  $('#viewStatus').textContent=(state==='replay'?'リプレイ・':'')+(active?(viewMode==='chase'?'追尾視点':'機首視点'):(visualFlying()?'観測視点':state==='landed'?'飛行結果・観測視点':'投射準備・横から投げる'));
+  refreshScenario();
   $('#viewStatus').classList.toggle('live',!!active);
 }
 function selectView(v){viewMode=v;cinematic.blend=0;updateViewUI();}
@@ -941,10 +1271,48 @@ window.addEventListener('keydown',function(e){
   if(e.key==='1')selectView('side');if(e.key==='2')selectView('chase');if(e.key==='3')selectView('nose');if(e.key.toLowerCase()==='f')toggleFull();
 });
 
+// The confetti is screen-space only. Physics, distance, and replay samples are untouched.
+function startCelebration(now){
+  if(reduceMotion){celebration=null;return;}
+  var colors=['#ffd35e','#f9a825','#f47a80','#47c9d2','#58d39f','#edf7ff','#9d96fb'],items=[];
+  for(var side of [-1,1])for(var i=0;i<36;i++){
+    var r=i+50*(side+1),u=hash(r+13);
+    items.push({side:side,delay:hash(r+81)*.15,vx:side*(.23+hash(r+17)*.34),vy:-(.48+hash(r+27)*.72),r:3+3.6*hash(r+39),spin:(hash(r+45)-.5)*11,rot:hash(r+88)*Math.PI*2,c:colors[Math.floor(hash(r+3)*colors.length)],star:i%9===0});
+  }
+  celebration={start:now,items:items};
+}
+function drawCelebration(now){
+  if(!celebration||state!=='landed')return;
+  var t=Math.max(0,(now-celebration.start)/1000);
+  if(t>2.7){celebration=null;return;}
+  ctx.save();
+  // Small striped party poppers at lower left and right; disappear softly.
+  var cone=Math.max(22,Math.min(38,H*.08));
+  for(var side of [-1,1]){
+    var sx=side===1?W*.08:W*.92,sy=H*.86,ang=side===1?-.68:-Math.PI+.68;
+    ctx.save();ctx.translate(sx,sy);ctx.rotate(ang);ctx.globalAlpha=clamp(2.20-t,0,1);
+    shape([[-cone*.55,0],[cone*.47,-cone*.29],[cone*.47,cone*.29]],'#e7a73a','#fff4b6',1.3);
+    shape([[-cone*.08,-cone*.13],[cone*.13,-cone*.22],[cone*.13,cone*.22],[-cone*.08,cone*.13]],'#d96c56');
+    ellipse(cone*.48,0,cone*.105,cone*.30,'#fff2c4');ctx.restore();
+    if(t<.28){ctx.save();ctx.globalAlpha=(1-t/.28)*.87;var rad=(1+t*5)*cone*.42;ellipse(sx+side*cone*.50,sy-cone*.41,rad,rad,'#fff1b7');ctx.restore();}
+  }
+  celebration.items.forEach(function(p){
+    var age=t-p.delay;if(age<0)return;
+    var x=(p.side===1?W*.08:W*.92)+p.vx*W*age*.67, y=H*.85+H*(p.vy*age+.34*age*age);
+    if(x<-18||x>W+18||y<-18||y>H+18)return;
+    ctx.save();ctx.translate(x,y);ctx.rotate(p.rot+age*p.spin);ctx.globalAlpha=clamp((2.7-t)*1.15,0,1);ctx.fillStyle=p.c;
+    var r=p.r*Math.min(1,H/330);
+    if(p.star){var pts=[];for(var j=0;j<10;j++){var a=j*Math.PI/5-Math.PI/2,rr=j%2?r*.47:r*1.15;pts.push([Math.cos(a)*rr,Math.sin(a)*rr]);}shape(pts,p.c,'rgba(255,255,255,.8)',.7);}
+    else if(Math.abs(p.spin)>3.8){ctx.fillRect(-r*.55,-r*1.2,r*1.10,r*2.4);}
+    else{ctx.fillRect(-r*.95,-r*.55,r*1.9,r*1.1);}
+    ctx.restore();
+  });
+  ctx.restore();
+}
 function render(now){
   ctx.clearRect(0,0,W,H);
-  if(flight&&state==='flying'&&viewMode!=='side'){drawImmersive();return;}
-  drawBg();drawGhost();drawTrail();
+  if(flight&&visualFlying()&&viewMode!=='side'){drawImmersive();return;}
+  drawBg();drawGoalSide();drawGhost();drawTrail();
   var body,pp,x,y,th;
   if(flight){var s=flight.sim.s;x=s[0];y=s[1];th=s[4];body=flight.sim.body;pp=flight.sim.p;}
   else{body=makeBody(params);pp=params;x=hand.x;y=hand.y;th=((hand.valid?hand.angle:0)+params.stance)*D2R;}
@@ -955,7 +1323,7 @@ function render(now){
   /* 粒子 */
   for(var i=0;i<particles.length;i++){var q=particles[i];ctx.fillStyle='rgba(160,130,90,'+clamp(q.life/0.6,0,1)*0.6+')';ctx.beginPath();ctx.arc(SXf(q.x),SYf(q.y),Math.max(1.5,q.r*cam.scale),0,6.283);ctx.fill();}
   /* 速度連動の気流演出 */
-  if(flight&&state==='flying'&&!flight.sim.landed){speedStreaks(Math.hypot(flight.sim.s[2],flight.sim.s[3]),false);}
+  if(flight&&visualFlying()&&!flight.sim.landed){speedStreaks(Math.hypot(flight.sim.s[2],flight.sim.s[3]),false);}
   /* 投げ操作のゲージ */
   if(state==='holding'){
     var P=[SXf(hand.x),SYf(hand.y)];
@@ -974,6 +1342,7 @@ function render(now){
     ctx.fillStyle='#e8eef7';ctx.fillRect(16,130,156,8);
     ctx.fillStyle=trailColor(clamp(spd,0,15));ctx.fillRect(16,130,156*clamp(spd/15,0,1),8);
   }
+  drawCelebration(now);
 }
 
 /* ===== 更新ループ ===== */
@@ -1008,19 +1377,19 @@ function update(dtw,now){
     var dt=1/cfg.hz,n=0;
     while(flight.acc>=dt&&n<400&&!flight.sim.done){
       var was=flight.sim.landed;
-      stepSim(flight.sim,dt);flight.acc-=dt;n++;
+      stepSim(flight.sim,dt);flight.acc-=dt;n++;flight.elapsed+=dt;sampleFlight(false);
       if(flight.sim.tAir-lastTrailT>=0.03&&!flight.sim.landed){lastTrailT=flight.sim.tAir;trail.push([flight.sim.s[0],flight.sim.s[1],Math.hypot(flight.sim.s[2],flight.sim.s[3]),flight.sim.s[4]]);if(trail.length>2500)trail.shift();}
       if(!was&&flight.sim.landed){onLand();}
       while(flight.evIdx<flight.sim.events.length){var e=flight.sim.events[flight.evIdx++];showToast(e.text);}
     }
-    if(flight.sim.done){finishFlight();}
-  }
+    if(flight.sim.done){sampleFlight(true);finishFlight();}
+  }else if(state==='replay'&&replay){advanceReplay(dtw);}
   visualDt=dtw;effectTime+=dtw*(flight?Math.hypot(flight.sim.s[2],flight.sim.s[3]):0);
   updateViewUI();
   /* カメラ */
   var tx=0;
-  if(flight)tx=flight.sim.s[0]+(state==='flying'?clamp(flight.sim.s[2]*.10,0,1.1):0);
-  var k=1-Math.exp(-dtw*(state==='flying'?8:5));
+  if(flight)tx=flight.sim.s[0]+(visualFlying()?clamp(flight.sim.s[2]*.10,0,1.1):0);
+  var k=1-Math.exp(-dtw*(visualFlying()?8:5));
   cam.x+=(tx-cam.x)*k;
   cam.scale+=(targetScale()-cam.scale)*(1-Math.exp(-dtw*3));
   /* 粒子 */
@@ -1063,10 +1432,22 @@ function finishFlight(){
   var sim=flight.sim;state='landed';
   var sm=summary(sim);
   if(sm.bad){setHint('計算エラーのため中断しました。もう一回投げてください',true);return;}
+  lastCapture={samples:flight.capture};
+  var target=flight.target, touch=sim.landX, error=target&&Number.isFinite(touch)?Math.abs(touch-target):null;
   var prevBestD=records.reduce(function(m,r){return Math.max(m,r.dist);},-1e9);
   var rec={id:Date.now()+'_'+Math.floor(Math.random()*1000),ts:Date.now(),dist:+sm.dist.toFixed(2),time:+sm.time.toFixed(2),maxAlt:+sm.maxAlt.toFixed(2),
     vmax:+sm.vmax.toFixed(1),landV:+sm.landV.toFixed(1),thrV:+sm.thrV.toFixed(1),thrA:+sm.thrA.toFixed(0),
     wMass:sim.p.wMass,wPos:sim.p.wPos,tailTwist:sim.p.tailTwist,wingTwist:sim.p.wingTwist,handH:sim.p.handH,stance:sim.p.stance,easy:sim.p.easy,pv:PHYS_VER,ge:cfg.geOn?1:0,geT:+sm.geT.toFixed(2),ev:sm.events};
+  rec.stage=flight.stage;rec.target=target;rec.touchdown=Number.isFinite(touch)?+touch.toFixed(3):null;rec.targetError=error===null?null:+error.toFixed(3);rec.score=target?landingScore(error):null;
+  var bestError=target?records.reduce(function(m,r){return r.target===target&&Number.isFinite(r.targetError)?Math.min(m,r.targetError):m;},Infinity):Infinity;
+  var goal=$('#challengeResult');goal.hidden=!target;goal.classList.toggle('hit',rec.score>0);
+  var perfect=rec.score===100;goal.classList.toggle('perfect',perfect);$('#result').classList.toggle('perfect-result',perfect);
+  if(target&&error!==null){
+    var label=perfect?'★ PERFECT LANDING! ★':rec.score>=80?'EXCELLENT!':rec.score>=60?'GREAT!':rec.score>0?'成功！':'次は狙ってみよう';
+    goal.innerHTML='<div class="challenge-title"><span>'+label+'</span><b class="challenge-points">'+rec.score+' 点</b></div>'+resultScale(touch-target)+'<div>最初の接地 '+touch.toFixed(2)+'m / 誤差 '+error.toFixed(2)+'m'+(touch>target?'（奥）':touch<target?'（手前）':'')+(error<bestError?'　★ 自己ベスト！':'')+'</div>';
+    if(perfect){startCelebration(performance.now());Snd.perfect();}
+    else if(rec.score>0)Snd.success(rec.score);
+  }else goal.textContent='接地点を計測できませんでした';
   records.push(rec);if(records.length>200)records=records.slice(-200);
   saveRecs(records);lastRecord=rec;
   ghost=trail.map(function(p){return [p[0],p[1]];});
@@ -1080,7 +1461,8 @@ function finishFlight(){
   renderRecords();
 }
 function resetToReady(){
-  state='ready';flight=null;trail=[];particles=[];resultAnim=null;cinematic.blend=0;cam.x=0;cam.scale=readyScale();
+  celebration=null;replay=null;lastCapture=null;$('#replayControls').hidden=true;$('#challengeResult').hidden=true;$('#result').classList.remove('perfect-result');$('#challengeResult').classList.remove('perfect');
+  state='ready';flight=null;trail=[];particles=[];resultAnim=null;cinematic.blend=0;cam.x=0;cam.scale=readyScale();refreshScenario();
   $('#result').hidden=true;$('#toast').classList.remove('show');
   hand.x=0;hand.y=params.handH;hand.valid=false;hand.speed=0;hand.samples=[];
   setHint('画面を押して、右→左へ勢いよくドラッグ。離した瞬間に飛びます');
@@ -1093,13 +1475,14 @@ function release(now){
     setHint('勢いが足りません。左へ勢いよく引いて、離してみてね',true);return;
   }
   var spd=clamp(hand.speed,2,15),ang=hand.angle;
-  flight={sim:newSim(params,hand.x,hand.y,spd,ang),acc:0,evIdx:0};
+  flight={sim:newSim(params,hand.x,hand.y,spd,ang),acc:0,evIdx:0,stage:stageChoice,target:challengeTarget,elapsed:0,capture:[]};sampleFlight(true);
   trail=[];lastTrailT=-1;slow.t=0;state='flying';cinematic.blend=0;effectTime=0;
   setHint('');Snd.whoosh(spd);
 }
 /* ===== 入力 ===== */
 function ptr(e){var r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
 cv.addEventListener('pointerdown',function(e){
+  if(state==='replay')return;
   if(e.pointerType==='mouse'&&e.button!==0)return;
   Snd.init();
   if(state!=='ready')resetToReady();
@@ -1218,8 +1601,8 @@ function renderRecords(){
   var bt=records.reduce(function(m,r){return r.time>m.time?r:m;},{time:-1e9});
   $('#bests').innerHTML=records.length?'<div>ベスト飛距離 <b>'+bd.dist.toFixed(2)+' m</b></div><div>ベスト滞空時間 <b>'+bt.time.toFixed(2)+' s</b></div><div>記録数 <b>'+records.length+'</b></div>'+(lastRecord?'<div>今回 <b>'+lastRecord.dist.toFixed(2)+' m</b> / '+lastRecord.time.toFixed(2)+' s</div>':''):'<div>まだ記録がありません。投げてみよう！</div>';
   function cond(r){return r.wMass.toFixed(1)+'g@'+r.wPos+'mm';}
-  var head='<tr><th>日時</th><th>距離</th><th>滞空</th><th>重り</th><th>尾翼</th><th>主翼</th></tr>';
-  function row(r,i){return '<tr class="hist" data-id="'+r.id+'" title="押すと条件を復元"><td>'+(i!=null?i+'. ':'')+fmtDate(r.ts)+'</td><td>'+r.dist.toFixed(2)+'m</td><td>'+r.time.toFixed(2)+'s</td><td>'+cond(r)+'</td><td>'+r.tailTwist+'°</td><td>'+r.wingTwist+'°</td></tr>';}
+  var head='<tr><th>日時</th><th>距離</th><th>滞空</th><th>重り</th><th>尾翼</th><th>主翼</th><th>着地目標 / 誤差</th></tr>';
+  function row(r,i){return '<tr class="hist" data-id="'+r.id+'" title="押すと条件を復元"><td>'+(i!=null?i+'. ':'')+fmtDate(r.ts)+'</td><td>'+r.dist.toFixed(2)+'m</td><td>'+r.time.toFixed(2)+'s</td><td>'+cond(r)+'</td><td>'+r.tailTwist+'°</td><td>'+r.wingTwist+'°</td><td>'+(r.target&&Number.isFinite(r.targetError)?r.target+'m / '+r.targetError.toFixed(2)+'m / '+(r.score??landingScore(r.targetError))+'点':'—')+'</td></tr>';}
   var top=records.slice().sort(function(a,b){return b.dist-a.dist;}).slice(0,5);
   $('#tblTop').innerHTML=head+top.map(function(r,i){return row(r,i+1);}).join('');
   var hist=records.slice(-20).reverse();
@@ -1233,16 +1616,16 @@ function onRowClick(e){
   if(oldEasy){params.easy=DEF_P.easy;}
   var geWas=(r.ge!=null)?!!r.ge:false,geChg=(!!cfg.geOn!==geWas);
   cfg.geOn=geWas?1:0;$('#chkGE').checked=geWas;
-  syncUI(null);if(state==='ready')hand.y=params.handH;
+  syncUI(null);if(state==='ready'){hand.y=params.handH;stageChoice=['field','river','gym','coast'].includes(r.stage)?r.stage:'field';challengeTarget=TARGETS.includes(r.target)?r.target:0;$('#stageChoice').value=stageChoice;$('#challengeChoice').value=String(challengeTarget);refreshScenario();}
   setHint(oldEasy?'条件を復元しました（旧版の記録のため、飛びやすさ補正は既定値にしました）':(geChg?'条件を復元しました（この記録は地面効果'+(geWas?'あり':'なし')+'のため、地面効果を'+(geWas?'ON':'OFF')+'にしました）':'この記録の条件を調整パネルに復元しました'));
 }
 $('#tblTop').addEventListener('click',onRowClick);$('#tblHist').addEventListener('click',onRowClick);
 $('#btnClear').addEventListener('click',function(){if(window.confirm('記録をすべて消去します。よろしいですか？')){records=[];lastRecord=null;saveRecs(records);renderRecords();}});
 $('#btnCsv').addEventListener('click',function(){
-  var h=['日時','飛距離(m)','滞空時間(s)','最高高度(m)','最高速度(m/s)','着地速度(m/s)','投射速度(m/s)','投射角(deg)','重り重さ(g)','重り位置(mm)','尾翼ひねり(deg)','主翼ひねり(deg)','持ち手高さ(m)','構え角(deg)','飛びやすさ補正','コメント','地面効果(0/1)','地面効果の時間(s)','モデル版'];
+  var h=['日時','飛距離(m)','滞空時間(s)','最高高度(m)','最高速度(m/s)','着地速度(m/s)','投射速度(m/s)','投射角(deg)','重り重さ(g)','重り位置(mm)','尾翼ひねり(deg)','主翼ひねり(deg)','持ち手高さ(m)','構え角(deg)','飛びやすさ補正','コメント','地面効果(0/1)','地面効果の時間(s)','モデル版','風景','目標(m)','最初の接地(m)','目標誤差(m)','得点'];
   var lines=[h.join(',')];
   records.forEach(function(r){var d=new Date(r.ts);var ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
-    lines.push([ds,r.dist,r.time,r.maxAlt,r.vmax,r.landV,r.thrV,r.thrA,r.wMass,r.wPos,r.tailTwist,r.wingTwist,r.handH,r.stance,r.easy,'"'+(r.ev||[]).join('/')+'"',(r.ge||0),(r.geT||0),(r.pv||1)].join(','));});
+    lines.push([ds,r.dist,r.time,r.maxAlt,r.vmax,r.landV,r.thrV,r.thrA,r.wMass,r.wPos,r.tailTwist,r.wingTwist,r.handH,r.stance,r.easy,'"'+(r.ev||[]).join('/')+'"',(r.ge||0),(r.geT||0),(r.pv||1),(r.stage||'field'),(r.target||''),(r.touchdown??''),(r.targetError??''),(r.target?(r.score??landingScore(r.targetError)):'')].join(','));});
   var blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);var d=new Date();
   a.download='紙飛行機記録_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.csv';
@@ -1468,7 +1851,7 @@ function buildModel(){
   h+='<h4 class="mh">7. できること・できないこと</h4>'+
    '<div class="acard ok"><h4>できる</h4><div>重心・重り・ひねり・投げ方を変えたときの、飛び方が<b>変わる向きと大きさの目安</b>を体感すること。同じ条件なら同じ結果になります（固定時間刻み）。</div></div>'+
    '<div class="acard warn"><h4>保証しない</h4><div>飛距離・滞空時間の<b>絶対値</b>や、特定の実機との一致。実機との照合は行っていません。</div></div>'+
-   '<div class="acard info"><h4>扱わない</h4><div>左右の運動（ロール・旋回）、紙の変形、風・乱れ、低レイノルズ数に特有の流れ、床に着いてからの跳ね返り。縦面（上下方向）だけの簡易モデルです。</div></div>';
+   '<div class="acard info"><h4>扱わない</h4><div>左右の運動（ロール・旋回）、紙の変形、風・乱れ、低レイノルズ数に特有の流れ、床に着いてからの跳ね返り。縦面（上下方向）だけの簡易モデルです。風景の切替は視覚演出で、壁や水面との衝突・風は計算しません。</div></div>';
 
   h+='<h4 class="mh">8. 参考文献<small>書誌情報は 2026-12-25 に実在を確認</small></h4><ol class="reflist" style="list-style:none">';
   for(i=0;i<MREF.length;i++){h+='<li id="mref'+(i+1)+'"><b>['+(i+1)+']</b> '+MREF[i].html+' <a class="ext" href="'+MREF[i].url+'" target="_blank" rel="noopener noreferrer">'+MREF[i].url+'</a></li>';}
@@ -1517,7 +1900,7 @@ $('#adv').addEventListener('click',function(e){
 
 /* ===== 起動 ===== */
 window.PaperSim={runFlight:runFlight,DEF_P:DEF_P,DEF_CFG:DEF_CFG,getCfg:function(){return cfg;},setCfg:function(o){Object.assign(cfg,o);},makeBody:makeBody,staticMargin:staticMargin,A:A,
-  getState:function(){return state;},getParams:function(){return params;},getRecords:function(){return records;},getHand:function(){return hand;},getCam:function(){return cam;},getView:function(){return viewMode;},geFactors:geFactors,getGliderProfile:function(p){return gliderProfile(p||params);},getGliderFaces:function(p){return gliderFaces(gliderProfile(p||params));},isStorageOK:function(){return storageOK;},PRESETS:PRESETS};
+  getScenario:function(){return {stage:scenery(),target:goalX()};},landingScore:landingScore,getState:function(){return state;},getParams:function(){return params;},getRecords:function(){return records;},getHand:function(){return hand;},getCam:function(){return cam;},getView:function(){return viewMode;},geFactors:geFactors,getGliderProfile:function(p){return gliderProfile(p||params);},getGliderFaces:function(p){return gliderFaces(gliderProfile(p||params));},isStorageOK:function(){return storageOK;},PRESETS:PRESETS};
 resize();syncUI(null);resetToReady();renderRecords();
 requestAnimationFrame(frame);
 })();
