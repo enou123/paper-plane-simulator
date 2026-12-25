@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>紙飛行機シミュレーター v3.6.2 | Sky Flight</title>
+<title>紙飛行機シミュレーター v3.7.1 | Sky Flight</title>
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -200,19 +200,35 @@ body.flight-full{overflow:hidden}
 .replay-controls{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;background:#143c58ed;color:#fff;z-index:6;border-radius:8px;padding:5px 8px;font-size:12px}
 .replay-controls button{min-height:30px}
 @media(max-width:600px){.scenario-bar{padding:6px;gap:5px}.scenario-bar .keys{flex-basis:100%;font-size:11px}.scenario-bar label{font-size:11px}.scenario-bar select{font-size:12px}.result button{font-size:11px}}
+/* Ground effect observatory */
+.ge-live{position:absolute;left:10px;bottom:9px;background:#153b57e8;color:#e4fafd;border:1px solid #80cddd;border-radius:7px;padding:4px 8px;font-size:12px;pointer-events:none;z-index:2;box-shadow:0 2px 8px #173b5733}
+.ge-live b{color:#fff3b6}
+.ge-lab-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;background:#f5f9fc;border:1px solid var(--line);border-radius:8px}
+.ge-lab-form label{display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-weight:bold;color:var(--navy);font-size:12px}
+.ge-lab-form input,.ge-lab-form select{font:inherit;min-width:0;max-width:100%;padding:6px;background:#fff;border:1px solid #a8bfd4;border-radius:5px}
+.ge-lab-form input{width:88px}.ge-lab-form select{width:100%}
+.ge-lab-form button{min-height:36px}
+.ge-lab-chart{width:100%;max-width:700px;display:block;margin:9px auto;background:#fff}
+.ge-lab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ge-lab-metric{padding:7px 10px;border-radius:8px;background:#edf5fa;color:#234b6b;font-size:12px}
+.ge-lab-metric b{display:block;font: bold 21px sans-serif;margin-top:2px}
+.ge-lab-metric.on{background:#e7f4eb;color:#28694e}
+.rank-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--navy)}
+.rank-filter select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:5px;padding:4px}
+@media(max-width:600px){.ge-live{font-size:10px;bottom:6px;left:6px}.ge-lab-form{gap:6px;padding:7px}.ge-lab-metric b{font-size:17px}}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>✈ 紙飛行機シミュレーター v3.6.2</h1>
+  <h1>✈ 紙飛行機シミュレーター v3.7.1</h1>
   <p>A4紙の紙飛行機を投げよう。追尾・機首視点で滑空を楽しめます。</p>
 </header>
 
 <main class="layout">
   <section>
     <div class="scenario-bar" aria-label="ステージとチャレンジ">
-      <label>風景 <select id="stageChoice"><option value="field">草原</option><option value="river">河川敷</option><option value="gym">体育館</option><option value="coast">海岸</option></select></label>
-      <label>モード <select id="challengeChoice"><option value="0">自由飛行</option><option value="10">10m 着地</option><option value="20">20m 着地</option><option value="30">30m 着地</option><option value="40">40m 着地</option><option value="50">50m 着地</option><option value="60">60m 着地（上級）</option><option value="70">70m 着地（上級）</option></select></label>
+      <label>風景 <select id="stageChoice"><option value="field">草原</option><option value="river">河川敷</option><option value="gym">体育館</option><option value="coast">海岸</option><option value="slope">山の斜面・15°</option><option value="cliff">崖の上・落差12m</option></select></label>
+      <label>モード <select id="challengeChoice"><option value="0">自由飛行</option><option value="10">10m 着地</option><option value="20">20m 着地</option><option value="30">30m 着地</option><option value="40">40m 着地</option><option value="50">50m 着地</option><option value="60">60m 着地（上級）</option><option value="70">70m 着地（上級）</option><option value="80" data-terrain-target>80m 着地</option><option value="100" data-terrain-target>100m 着地</option><option value="120" data-terrain-target>120m 着地</option><option value="140" data-terrain-target>140m 着地（上級）</option><option value="160" data-slope-target>160m 着地（上級）</option><option value="180" data-slope-target>180m 着地（上級）</option></select></label>
       <span class="keys" id="challengeHint">風景は演出のみ（無風・同じ平地の物理計算）</span>
       <div id="scoreLegend" class="challenge-legend" hidden><span style="background:#667a9e">±5m 20点</span><span style="background:#397eb3">±4m 40点</span><span style="background:#29a19e">±3m 60点</span><span style="background:#3a9f66">±2m 80点</span><span style="background:#ffbc3a">±1m 100点</span></div>
     </div>
@@ -233,11 +249,12 @@ body.flight-full{overflow:hidden}
       <div class="view-status" id="viewStatus">投射準備・横から投げる</div>
       <div class="hud" id="hud" aria-live="off">
         <div><small>速度</small><b id="hSpd">0.0</b> m/s</div>
-        <div><small>高度</small><b id="hAlt">0.00</b> m</div>
+        <div><small>地上高</small><b id="hAlt">0.00</b> m</div>
         <div><small>飛距離</small><b id="hDst">0.00</b> m</div>
         <div><small>滞空時間</small><b id="hTim">0.00</b> s</div>
       </div>
-      <div class="hint" id="hint">画面を押して、右→左へ勢いよくドラッグ。離した瞬間に飛びます</div>
+      <div class="ge-live" id="geLive" hidden></div>
+       <div class="hint" id="hint">画面を押して、右→左へ勢いよくドラッグ。離した瞬間に飛びます</div>
       <div class="toast" id="toast" aria-live="polite"></div>
       <div class="result" id="result" hidden aria-live="polite">
         <div class="rank" id="rRank"></div>
@@ -255,6 +272,7 @@ body.flight-full{overflow:hidden}
         <label title="床すれすれで揚力が増え、抗力が減る効果"><input type="checkbox" id="chkGE" checked> 地面効果</label>
       <button type="button" class="primary js-advice" data-tab="now">✈ 航空力学アドバイス</button>
         <button type="button" id="btnModel">📖 モデルについて</button>
+      <button type="button" class="js-advice" data-tab="gelab">地面効果実験</button>
         <button type="button" id="btnDev">⚙ 開発者パネル（D）</button>
       <span class="keys">Space / R：もう一回　1 / 2 / 3：視点　F：全画面</span>
     </div>
@@ -263,6 +281,7 @@ body.flight-full{overflow:hidden}
       <h2>記録</h2>
       <div class="warnbox" id="storageWarn" hidden>保存できない環境です（ブラウザの設定で保存が無効）。この画面を閉じると記録は消えます。</div>
       <div class="bests" id="bests"></div>
+      <label class="rank-filter">ランキングの物理モデル <select id="rankModel"><option value="current">現モデル（v3.7.1）</option><option value="old">旧モデル（v3.7以前）</option></select> <span class="keys">記録は全件残ります</span></label>
       <div class="grid2" style="margin-top:10px">
         <div>
           <b style="color:var(--navy)">飛距離TOP5</b>
@@ -307,12 +326,25 @@ body.flight-full{overflow:hidden}
       <button type="button" role="tab" data-tab="know">③ 基礎知識</button>
       <button type="button" role="tab" data-tab="fix">④ 困ったときは</button>
       <button type="button" role="tab" data-tab="model">⑤ このモデルについて</button>
+      <button type="button" role="tab" data-tab="gelab">⑥ 地面効果実験</button>
     </div>
     <div class="advmsg" id="advMsg" aria-live="polite"></div>
     <div class="adv-body" id="advBody">
       <div id="advp_now"></div>
       <div id="advp_last" hidden></div>
       <div id="advp_model" hidden></div>
+      <div id="advp_gelab" hidden>
+        <div class="acard info"><h4>地面すれすれの比較実験</h4><div>同じ機体・投げ方・初期の主翼地上高で、地面効果のON/OFFだけを切り替えて計算します。平地、無風、着地まで。通常のゲームの設定や記録は書き換えません。</div></div>
+        <div class="ge-lab-form">
+          <label>機体 <select id="labPreset"><option value="float">滞空重視</option><option value="current">現在の調整</option><option value="std">標準</option><option value="dart">ダーツ型</option></select></label>
+          <label>主翼の開始地上高 <input id="labHeight" type="number" min="5" max="150" step="1" value="10">cm</label>
+          <label>投射速度 <input id="labSpeed" type="number" min="2" max="15" step="0.5" value="4">m/s</label>
+          <label>投射角 <input id="labAngle" type="number" min="-15" max="30" step="1" value="0">°</label>
+          <button id="labRun" type="button" class="primary">同じ条件で比較する</button>
+          <span class="keys">初期条件を変えて何度でも実験できます。</span>
+        </div>
+        <div id="labOutput" aria-live="polite"></div>
+      </div>
       <div id="advp_know" hidden>
         <details open><summary>1. 重心と中立点（いちばん大事）</summary>
           <p><b>中立点</b>は、機首の向きが変わったときの揚力の変化を、主翼と尾翼を合わせて「どこに働くとみなせるか」を表す点です。<b>重心が中立点より前</b>なら、機首が上がって迎角が増えるほど、尾翼側の力が機首を下げる向きに働き、元に戻ろうとします（<b>静安定</b>）。重心が後ろだと逆に、機首上げが加速して失速や宙返りになります。</p>
@@ -351,7 +383,7 @@ body.flight-full{overflow:hidden}
           <li>このシミュレーターは縦方向（上下）だけの簡易モデルです。左右の傾きや旋回は扱っていません。</li></ul></details>
         <details><summary>9. 地面効果（床すれすれで揚力が増える）</summary>
           <p>翼が床や地面に近づくと、翼端の渦が小さくなり、<b>揚力が増えて、揚力に伴う抗力（誘導抗力）が減ります</b>。翼幅と同じ高さくらいから効き始め、低いほど強く効きます。着陸のときに機体がふわっと浮く現象の原因です。</p>
-          <ul><li>このシミュレーターには入っています。画面下の「地面効果」のチェックで、ON／OFFを切り替えられます（OFFはv3.4までと同じ計算です）。</li>
+          <ul><li>このシミュレーターには入っています。画面下の「地面効果」のチェックで、ON／OFFを切り替えられます（OFFはv3.7の地面効果OFFと同じ計算です）。</li>
           <li><b>ただし、飛距離にはほとんど影響しません。</b>標準・やさしい・強めの投げでは、ONとOFFの差は0.01 m未満です。係数を数倍に強めても、差は約0.1 m（1%未満）でした。</li>
           <li>理由は、翼が床から約3〜7 cmの高さで接地して飛行が終わるため、効く領域にいる時間が、ほとんどの条件で0.1秒未満だからです。</li>
           <li>実機で感じる「床すれすれの伸び」は、床の上を低く平らに飛び続ける場合のものと考えられます。このモデルは接地した時点で飛行が終わるため、それは再現しません。実機での効きの大きさは確認していません。</li>
@@ -395,13 +427,29 @@ function lerp(a,b,t){return a+(b-a)*t;}
 
 /* ===== 機体諸元（m, kg）===== */
 var A={mBody:0.005,L:0.28,Sw:0.020,cw:0.11,St:0.004,ct:0.05,xw:0.11,xt:0.24,xBody:0.13,rg:0.07};
+// Projected station geometry from the existing PAPAS-style rendering.
+// The baseline airfoil coefficients and effective areas remain legacy tuned values (OFF unchanged).
+function mainGeometrySections(){
+  var inner=.090,outer=.050,di1=5*D2R,di2=30*D2R,zBreak=inner*Math.cos(di1),yBreak=inner*Math.sin(di1);
+  var ss=[{z:0,y:0,le:.084,te:.134,cam:.0034},{z:zBreak,y:yBreak,le:.084,te:.134,cam:.0028}];
+  [[.50,.010,.0008],[.83,.016,.0017],[.94,.0195,.0030],[1,.023,.0074]].forEach(function(v){ss.push({z:zBreak+outer*v[0]*Math.cos(di2),y:yBreak+outer*v[0]*Math.sin(di2),le:.084+v[1],te:.134-v[2],cam:.0028*(1-v[0]*.72)});});return ss;
+}
+function tailGeometrySections(){return [{z:0,y:.001,le:.235,te:.278},{z:.043,y:.001,le:.249,te:.278},{z:.054,y:.010,le:.262,te:.277},{z:.057,y:.013,le:.266,te:.274}];}
+function calcWingGeometry(sections){
+  // Trapezoidal projected areas, Simpson integration of first moments along each straight station interval.
+  var area=0,mx=0,my=0;
+  for(var i=1;i<sections.length;i++){var a=sections[i-1],b=sections[i],dz=b.z-a.z,c1=a.te-a.le,c2=b.te-b.le,cm=(c1+c2)/2,x1=a.le+c1*.25,x2=b.le+c2*.25,xm=(x1+x2)/2,ym=(a.y+b.y)/2;
+    area+=dz*cm;mx+=dz*(c1*x1+4*cm*xm+c2*x2)/6;my+=dz*(c1*a.y+4*cm*ym+c2*b.y)/6;}
+  var span=sections[sections.length-1].z*2;return {span:span,area:area*2,chord:area*2/span,x:mx/area,y:my/area};
+}
+var WING_GEO=calcWingGeometry(mainGeometrySections()),TAIL_GEO=calcWingGeometry(tailGeometrySections());
 var VS=1.5; /* 表示用の拡大率（見た目のみ。物理は実寸） */
 var HIT=[[0,0],[0.065,-0.028],[0.28,-0.004],[0.28,0]]; /* 床との接触判定点（機首からの距離, 上向き高さ）*/
 
 /* ===== 係数（開発者パネルで変更可）===== */
 var DEF_CFG={clAlpha:4.0,stallDeg:14,cd0:0.035,kInd:0.12,cmq:0.6,dwn:0.4,tau:0.5,flapCm:0.7,cm0w:-0.02,
-  tailIncDeg:-3,wingIncDeg:0,bodyCdA:0.0001,slideDec:10,hz:240,throwGain:1.0,stallM:20,mThresh:0.06,easyLift:0.3,easyDrag:1.5,geOn:1,geSpan:0.18,geLift:0.3};
-var PHYS_VER=3; /* 物理モデル版。v3.3で飛びやすさ補正の効き方を変更（2）、v3.5で地面効果を追加（3）。v3.2以前の記録は版なし */
+  tailIncDeg:-3,wingIncDeg:0,bodyCdA:0.0001,slideDec:10,hz:240,throwGain:1.0,stallM:20,mThresh:0.06,easyLift:0.3,easyDrag:1.5,geOn:1,geSpan:WING_GEO.span,geLift:1};
+var PHYS_VER=5; /* v3.7.1: 実形状参照・FAA資料を使った地面効果近似。旧モデル3/4の記録は維持。 */
 var cfg=Object.assign({},DEF_CFG);
 var DEF_P={wMass:1.0,wPos:20,tailTwist:0,wingTwist:0,handH:1.5,stance:0,easy:1.3};
 var params=Object.assign({},DEF_P);
@@ -426,14 +474,42 @@ function staticMargin(body){
   return {xnp:xnp,margin:(xnp-body.xcg)/A.cw};
 }
 /* 地面効果。h：翼の空力中心の床からの高さ。φ＝誘導抗力の比、lm＝揚力の増加倍率。1翼幅より高ければ影響なし */
-function geFactors(h){
-  if(!cfg.geOn)return {phi:1,lm:1};
-  var r=h/cfg.geSpan;
-  if(!(r<1))return {phi:1,lm:1};
-  if(r<0.02)r=0.02;
-  var u=16*r;u=u*u;
-  var phi=u/(1+u);
-  return {phi:phi,lm:1+cfg.geLift*(1-phi)};
+// Terrain height is in metres above/below the original launch platform (y=0).
+// Flat scenes retain the exact previous physics; slope and cliff are separate terrain profiles.
+var SLOPE_START=1.3,SLOPE_END=61.3,SLOPE_RATE=Math.tan(15*D2R),CLIFF_EDGE=1.3,CLIFF_DROP=12;
+function isTerrain(scene){return scene==='slope'||scene==='cliff';}
+function terrainGroup(scene){return isTerrain(scene)?scene:'flat';}
+function terrainName(scene){return {field:'草原',river:'河川敷',gym:'体育館',coast:'海岸',slope:'山の斜面',cliff:'崖の上'}[scene]||'平地';}
+function groundAt(scene,x){
+  if(scene==='slope')return -clamp(x-SLOPE_START,0,SLOPE_END-SLOPE_START)*SLOPE_RATE;
+  if(scene==='cliff')return x<=CLIFF_EDGE?0:-CLIFF_DROP;
+  return 0;
+}
+function surfaceClearance(s,b,scene,geo){
+  var c=Math.cos(s[4]),sn=Math.sin(s[4]),arm=b.xcg-geo.x,x=s[0]+arm*c-geo.y*sn,y=s[1]+arm*sn+geo.y*c;
+  var clearance=y-groundAt(scene,x);
+  if(scene==='slope'&&x>SLOPE_START&&x<SLOPE_END)clearance*=Math.cos(15*D2R);
+  return clearance;
+}
+function wingClearance(s,b,scene){return surfaceClearance(s,b,scene,WING_GEO);}
+function geFactors(h,span,edgeWeight){
+  if(!cfg.geOn)return {phi:1,lm:1,reduction:0};
+  // Smooth positive reference fit to the FAA PHAK induced-drag reductions:
+  // h/b=0.10:47.6%, 0.25:23.5%, 1.00:1.4%. This is our interpolation,
+  // not an official FAA equation or measured paper-aircraft polar.
+  var b=clamp(Number(span||cfg.geSpan)||WING_GEO.span,.05,1),r=Math.max(.02,h/b);
+  var reduction=(edgeWeight===undefined?1:edgeWeight)/(1+11.419929674*r-11.129030336*r*r+70.13767209*r*r*r);
+  // Finite-wing approximation: alpha = alpha_eff + k*Cl.
+  // Reducing induced incidence by phi increases linear lift slope by this ratio.
+  var q=clamp(cfg.clAlpha*cfg.kInd*cfg.geLift,0,.75);
+  return {phi:1-reduction,lm:1/(1-q*reduction),reduction:reduction};
+}
+function aeroGE(s,b,scene,geo,span){
+  if(!cfg.geOn)return {phi:1,lm:1,reduction:0};
+  var arm=b.xcg-geo.x,x=s[0]+arm*Math.cos(s[4])-geo.y*Math.sin(s[4]),weight=1;
+  // A cliff edge is not an infinite plane. Near the edge fade the image-wing approximation.
+  if(scene==='cliff')weight=clamp(Math.abs(x-CLIFF_EDGE)/(span*.65),0,1);
+  return geFactors(surfaceClearance(s,b,scene,geo),span,weight);
 }
 function clcd(alpha,lk,phi,lm){
   if(phi===undefined)phi=1;if(lm===undefined)lm=1;
@@ -461,10 +537,11 @@ function deriv(s,b,p,d){
   var vx=s[2],vy=s[3],th=s[4],q=s[5];
   var c=Math.cos(th),sn=Math.sin(th), lk=p.easy;
   var phW=p.wingTwist*D2R, phT=p.tailTwist*D2R;
-  var ge=geFactors(s[1]+(b.xcg-A.xw)*sn);
+  var ge=aeroGE(s,b,p.terrain,WING_GEO,cfg.geSpan);
   var w=surf(vx,vy,q,c,sn,b.xcg-A.xw,cfg.wingIncDeg*D2R-cfg.tau*phW,A.Sw,A.cw,cfg.cm0w+cfg.flapCm*phW,lk,0,ge.phi,ge.lm);
   var eps=cfg.dwn*w.cl/cfg.clAlpha*ge.phi;
-  var t=surf(vx,vy,q,c,sn,b.xcg-A.xt,cfg.tailIncDeg*D2R-cfg.tau*phT,A.St,A.ct,0,lk,eps);
+  var gt=aeroGE(s,b,p.terrain,TAIL_GEO,TAIL_GEO.span);
+  var t=surf(vx,vy,q,c,sn,b.xcg-A.xt,cfg.tailIncDeg*D2R-cfg.tau*phT,A.St,A.ct,0,lk,eps,gt.phi,gt.lm);
   var V=Math.hypot(vx,vy), Fx=w.Fx+t.Fx, Fy=w.Fy+t.Fy-b.m*G, M=w.M+t.M;
   if(V>0.02){var Db=0.5*RHO*V*V*cfg.bodyCdA/Math.pow(lk,cfg.easyDrag); Fx-=Db*vx/V; Fy-=Db*vy/V;}
   M-=cfg.cmq*0.5*RHO*V*A.Sw*A.cw*A.cw*q+1e-7*q;
@@ -480,16 +557,16 @@ function rk4(s,dt,b,p){
   for(i=0;i<6;i++)tmp[i]=s[i]+dt*k3[i]; deriv(tmp,b,p,k4);
   for(i=0;i<6;i++)s[i]+=dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]);
 }
-function lowestY(s,b){
+function lowestY(s,b,scene){
   var c=Math.cos(s[4]),sn=Math.sin(s[4]),m=1e9;
-  for(var i=0;i<HIT.length;i++){var a=b.xcg-HIT[i][0];var y=s[1]+a*sn+HIT[i][1]*c;if(y<m)m=y;}
+  for(var i=0;i<HIT.length;i++){var a=b.xcg-HIT[i][0],z=HIT[i][1];var y=s[1]+a*sn+z*c;if(isTerrain(scene))y-=groundAt(scene,s[0]+a*c-z*sn);if(y<m)m=y;}
   return m;
 }
-function newSim(p,x0,y0,speed,angleDeg){
-  var b=makeBody(p), a=angleDeg*D2R;
-  return {p:Object.assign({},p),body:b,s:[x0,y0,speed*Math.cos(a),speed*Math.sin(a),a+p.stance*D2R,0],
-    t:0,phase:'air',tAir:0,slideT:0,maxAlt:y0,vmax:speed,landV:0,rot:0,stallT:0,diveT:0,flags:{},events:[],
-    landed:false,done:false,speed0:speed,angle0:angleDeg,geT:0,geAct:false};
+function newSim(p,x0,y0,speed,angleDeg,scene){
+  var b=makeBody(p), a=angleDeg*D2R;scene=scene||p.terrain||'field';
+  return {p:Object.assign({},p,{terrain:scene}),body:b,s:[x0,y0,speed*Math.cos(a),speed*Math.sin(a),a+p.stance*D2R,0],
+    t:0,phase:'air',tAir:0,slideT:0,maxAlt:isTerrain(scene)?y0-groundAt(scene,x0):y0,vmax:speed,landV:0,rot:0,stallT:0,diveT:0,flags:{},events:[],
+    landed:false,done:false,speed0:speed,angle0:angleDeg,geT:0,geAct:false,geMax:0,geReduction:0};
 }
 function ev(sim,key,text){if(!sim.flags[key]){sim.flags[key]=1;sim.events.push({t:sim.tAir,text:text,key:key});}}
 function stepSim(sim,dt){
@@ -500,9 +577,9 @@ function stepSim(sim,dt){
     sim.t+=dt;sim.tAir+=dt;
     if(!isFinite(s[0]+s[1]+s[2]+s[3]+s[4]+s[5])){sim.done=true;sim.bad=true;return;}
     var sp=Math.hypot(s[2],s[3]);
-    var gf=geFactors(s[1]+(b.xcg-A.xw)*Math.sin(s[4]));
-    sim.geAct=gf.phi<0.97;if(sim.geAct)sim.geT+=dt;
-    if(s[1]>sim.maxAlt)sim.maxAlt=s[1];
+    var gf=aeroGE(s,b,sim.p.terrain,WING_GEO,cfg.geSpan);
+    sim.geReduction=gf.reduction;sim.geMax=Math.max(sim.geMax,gf.reduction);sim.geAct=gf.phi<0.97;if(sim.geAct)sim.geT+=dt;
+    var alt=isTerrain(sim.p.terrain)?s[1]-groundAt(sim.p.terrain,s[0]):s[1];if(alt>sim.maxAlt)sim.maxAlt=alt;
     if(sp>sim.vmax)sim.vmax=sp;
     sim.rot+=s[5]*dt;
     if(Math.abs(sim.rot)>=5.6){ev(sim,'loop','宙返り！');}
@@ -514,9 +591,15 @@ function stepSim(sim,dt){
     if(Math.abs(al)>(cfg.stallDeg+3)*D2R&&sim.tAir>0.05)sim.stallT+=dt;
     if(sim.stallT>0.15)ev(sim,'stall','失速！');
     if(sim.tAir>4)ev(sim,'float','ふわふわ滞空');
-    if(lowestY(s,b)<=0||sim.tAir>60){
-      sim.phase='slide';sim.geAct=false;sim.landed=true;sim.landV=sp;sim.landT=sim.tAir;sim.landX=s[0];
-      s[2]*=0.7;s[3]=0;s[5]=0;
+    var gap=lowestY(s,b,sim.p.terrain),terrain=isTerrain(sim.p.terrain);
+    if(terrain&&sim.tAir>60&&gap>0){sim.done=true;sim.bad=true;sim.timeout=true;return;}
+    if(gap<=0||sim.tAir>60){
+      sim.phase=terrain?'stopped':'slide';sim.geAct=false;sim.geReduction=0;sim.landed=true;sim.landV=sp;sim.landT=sim.tAir;sim.landX=s[0];
+      if(terrain){
+        // The slope/cliff flight finishes at first contact. No unmodelled ground sliding or falling off the edge after contact.
+        if(gap>=-.25)s[1]-=gap;
+        s[2]=0;s[3]=0;s[5]=0;sim.done=true;
+      }else{s[2]*=0.7;s[3]=0;s[5]=0;}
     }
   }else{
     sim.slideT+=dt;
@@ -536,7 +619,7 @@ function summary(sim){
 /* ヘッドレス実行（テスト用）。時間刻みは固定 */
 function runFlight(p,speed,angle,opt){
   opt=opt||{};
-  var sim=newSim(Object.assign({},DEF_P,p),0,(p&&p.handH)||DEF_P.handH,speed,angle);
+  var scene=opt.scene||(typeof stageChoice==='string'?stageChoice:'field');var sim=newSim(Object.assign({},DEF_P,p),0,(p&&p.handH)||DEF_P.handH,speed,angle,scene);
   var dt=1/cfg.hz,n=0,tr=[];
   while(!sim.done&&n<cfg.hz*90){stepSim(sim,dt);n++;if(opt.trace&&n%12===0)tr.push([sim.s[0],sim.s[1],sim.s[4]/D2R]);}
   var r=summary(sim);if(opt.trace)r.trace=tr;return r;
@@ -544,8 +627,8 @@ function runFlight(p,speed,angle,opt){
 
 /* ===== 状態 ===== */
 var state='ready', flight=null, trail=[], ghost=[], particles=[], lastTrailT=0;
-var stageChoice='field', challengeTarget=0, replay=null, lastCapture=null, celebration=null;
-var TARGETS=[10,20,30,40,50,60,70], ZONE_COLORS=['#ffbc3a','#3a9f66','#29a19e','#397eb3','#667a9e'];
+var stageChoice='field', challengeTarget=0, replay=null, lastCapture=null, celebration=null, ghostTerrain='flat';
+var TARGETS=[10,20,30,40,50,60,70,80,100,120,140,160,180], ZONE_COLORS=['#ffbc3a','#3a9f66','#29a19e','#397eb3','#667a9e'];
 function landingScore(error){if(!Number.isFinite(error)||error<0||error>5)return 0;return Math.min(100,(6-Math.max(1,Math.ceil(error)))*20);}
 function resultScale(delta){
   var colors=[4,3,2,1,0,0,1,2,3,4],h='<div class="challenge-scale">';
@@ -559,10 +642,14 @@ function goalX(){return flight?flight.target:challengeTarget;}
 function refreshScenario(){
   var locked=state==='holding'||visualFlying();
   $('#stageChoice').disabled=locked;$('#challengeChoice').disabled=locked;
-  $('#challengeHint').textContent=challengeTarget?'目標 '+challengeTarget+'m、±5m以内で得点。最初の接地で判定。':'風景は演出のみ（無風・同じ平地の物理計算）';
+  var select=$('#challengeChoice'),limit=stageChoice==='slope'?180:stageChoice==='cliff'?140:70;
+  if(challengeTarget>limit){challengeTarget=0;select.value='0';}
+  if(select.options)Array.prototype.forEach.call(select.options,function(o){var dis=Number(o.value)>limit;o.disabled=dis;o.hidden=dis;});
+  var description=stageChoice==='slope'?'15°の下り斜面・約16mの落差。':stageChoice==='cliff'?'崖の落差12m。':'平地・無風。';
+  $('#challengeHint').textContent=description+(challengeTarget?'目標 '+challengeTarget+'m、±5m以内で得点。最初の接地で判定。':isTerrain(stageChoice)?'斜面・崖との最初の接触で飛行終了。':'風景は演出のみ。');
   $('#scoreLegend').hidden=!challengeTarget;
 }
-$('#stageChoice').addEventListener('change',function(){stageChoice=this.value;resetToReady();refreshScenario();});
+$('#stageChoice').addEventListener('change',function(){stageChoice=this.value;resetToReady();refreshScenario();renderRecords();});
 $('#challengeChoice').addEventListener('change',function(){challengeTarget=Number(this.value)||0;resetToReady();refreshScenario();});
 function sampleFlight(force){
   var a=flight.capture, sim=flight.sim, last=a[a.length-1], t=flight.elapsed;
@@ -575,13 +662,13 @@ function beginReplay(){
   if(state!=='landed'||!lastCapture||lastCapture.samples.length<2)return;
   replay={original:flight,trail:trail,ghost:ghost,samples:lastCapture.samples,time:0,i:0};
   flight=Object.assign({},flight,{sim:Object.assign({},flight.sim,{s:replay.samples[0].s.slice(),tAir:0,landed:false,landT:null})});
-  celebration=null;state='replay';trail=[];ghost=[];particles=[];resultAnim=null;cinematic.blend=0;effectTime=0;cam.x=flight.sim.s[0];cam.scale=readyScale();
+  celebration=null;state='replay';trail=[];ghost=[];particles=[];resultAnim=null;cinematic.blend=0;effectTime=0;cam.x=flight.sim.s[0];cam.base=0;cam.scale=readyScale();
   $('#result').hidden=true;$('#replayControls').hidden=false;refreshScenario();
 }
 function stopReplay(){
   if(!replay)return;
   flight=replay.original;trail=replay.trail;ghost=replay.ghost;replay=null;state='landed';particles=[];
-  cam.x=flight.sim.s[0];cinematic.blend=0;
+  cam.x=flight.sim.s[0];cam.base=groundAt(scenery(),cam.x);cinematic.blend=0;
   $('#replayControls').hidden=true;$('#result').hidden=false;$('#rDist').textContent=flight.sim.s[0].toFixed(2)+' m';
   refreshScenario();
 }
@@ -689,7 +776,7 @@ var Snd={ctx:null,master:null,windG:null,windF:null,noise:null,muted:false,
 /* ===== 画面 ===== */
 var cv=$('#stage'),ctx=cv.getContext('2d'),wrap=$('#stageWrap');
 var W=300,H=200,dpr=1;
-var cam={x:0,scale:170};
+var cam={x:0,base:0,scale:170};
 function resize(){
   var r=wrap.getBoundingClientRect();
   W=Math.max(100,r.width);H=Math.max(100,r.height);
@@ -703,7 +790,7 @@ if(window.ResizeObserver){new ResizeObserver(resize).observe(wrap);}
 window.addEventListener('resize',resize);
 
 function SXf(x){return W*0.66-(x-cam.x)*cam.scale;}
-function SYf(y){return H*0.84-y*cam.scale;}
+function SYf(y){return H*0.84-(y-cam.base)*cam.scale;}
 
 /* ===== 写真・PAPAS-Tri組立図を参考にした表示専用機体 =====
    5°/30°の二段上反角、細長い翼・湾曲した翼断面、三角断面の尾部。
@@ -728,25 +815,9 @@ function gliderProfile(p){
       [le+c*.59,y+camber*.55],[le+c*hinge,y+camber*.16],
       [le+c*hinge+c*(1-hinge)*Math.cos(angle),y+camber*.16+c*(1-hinge)*Math.sin(angle)]];
   }
-  var inner=.090,outer=.050,di1=5*D2R,di2=30*D2R,
-      zBreak=inner*Math.cos(di1),yBreak=inner*Math.sin(di1);
-  var mainSections=[
-    {z:0,y:0,le:.084,te:.134,cam:.0034},
-    {z:zBreak,y:yBreak,le:.084,te:.134,cam:.0028}
-  ];
-  // 翼端は型紙の後退した前縁と丸められた四隅を段階近似。
-  [[.50,.010,.0008],[.83,.016,.0017],[.94,.0195,.0030],[1,.023,.0074]].forEach(function(v){
-    mainSections.push({z:zBreak+outer*v[0]*Math.cos(di2),y:yBreak+outer*v[0]*Math.sin(di2),
-      le:.084+v[1],te:.134-v[2],cam:.0028*(1-v[0]*.72)});
-  });
+  var mainSections=mainGeometrySections();
   mainSections.forEach(function(v){v.q=chord(v.le,v.te,v.y,v.cam,p.wingTwist);});
-  // 水平尾翼：細長い台形、外端を軽く折り上げた形状。
-  var tailSections=[
-    {z:0,y:.001,le:.235,te:.278},
-    {z:.043,y:.001,le:.249,te:.278},
-    {z:.054,y:.010,le:.262,te:.277},
-    {z:.057,y:.013,le:.266,te:.274}
-  ];
+  var tailSections=tailGeometrySections();
   tailSections.forEach(function(v){v.q=chord(v.le,v.te,v.y,.00025,p.tailTwist);});
   var last=mainSections[mainSections.length-1],tailLast=tailSections[tailSections.length-1];
   var ws=p.wPos*.001,hw=.004+.002*p.wMass;
@@ -801,7 +872,7 @@ function drawTrail(){
   }
 }
 function drawGhost(){
-  if(!$('#chkGhost').checked||ghost.length<2)return;
+  if(!$('#chkGhost').checked||ghost.length<2||ghostTerrain!==terrainGroup(scenery()))return;
   ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(80,96,120,.6)';ctx.lineWidth=2;
   ctx.beginPath();for(var i=0;i<ghost.length;i++){var X=SXf(ghost[i][0]),Y=SYf(ghost[i][1]);if(i)ctx.lineTo(X,Y);else ctx.moveTo(X,Y);}
   ctx.stroke();ctx.restore();
@@ -842,7 +913,7 @@ function ridge(horizon,shift,amp,color,spacing,seed){
   }
   pts.push([W+spacing,H]);shape(pts,color);
 }
-function sideLandscape(){richSide();}
+function sideLandscape(){if(isTerrain(scenery()))terrainSide();else richSide();}
 // 簡易3D投影: X=飛行方向、Y=高度、Z=横方向。近接面でクリップ。
 var cp=null;
 function cameraPoint(p){
@@ -867,10 +938,11 @@ function makeCamera(s,dt){
   if(!cinematic.blend){cinematic.pitch=pitch;cinematic.yaw=yaw;cinematic.fov=fov;cinematic.blend=1;}
   var k=1-Math.exp(-dt*9);cinematic.pitch=lerp(cinematic.pitch,pitch,k);cinematic.yaw=lerp(cinematic.yaw,yaw,k);cinematic.fov=lerp(cinematic.fov,fov,k);
   var p=cinematic.pitch,yaw=cinematic.yaw;
-  cp={x:fp?s[0]+.16:s[0]-(.78+speed*.022),y:fp?Math.max(.10,s[1]+.035):Math.max(.52,s[1]+.52),z:fp?0:.36,
+  var at=fp?s[0]+.16:s[0]-(.78+speed*.022),fGround=groundAt(scenery(),at);
+  cp={x:at,y:fp?Math.max(fGround+.10,s[1]+.035):Math.max(fGround+.52,s[1]+.52),z:fp?0:.36,
     cy:Math.cos(yaw),sy:Math.sin(yaw),ct:Math.cos(p),st:Math.sin(p),f:H*.5/Math.tan(cinematic.fov*D2R/2)};
 }
-function flightLandscape(){richFlight();drawGoal3();}
+function flightLandscape(){if(isTerrain(scenery()))terrainFlight();else richFlight();drawGoal3();}
 // v3.6.1: stage design. All scenery is graphical only; z-axis floor, physics, and launch remain unchanged.
 var SCENES={
   field:{sky:['#397cb4','#9dcce4','#e7f0df'],far:'#8eaeb0',mid:'#729a86',near:'#4f805b',floor:['#a9bc70','#849c4c','#526d36'],accent:'#f0d69b'},
@@ -1122,8 +1194,113 @@ function gymFlight(){
     for(var j=-2;j<=2;j+=2){poly3([[x-.55,5.42,j-.36],[x+.55,5.42,j-.36],[x+.55,5.42,j+.36],[x-.55,5.42,j+.36]],'#5c6b73');poly3([[x-.48,5.39,j-.27],[x+.48,5.39,j-.27],[x+.48,5.39,j+.27],[x-.48,5.39,j+.27]],'#fff7d9');}
   }
 }
+// Shared terrain silhouette for the 2D side view and the 3D projection.
+function elevationPoints(scene,x0,x1){
+  var pts=[[x0,groundAt(scene,x0)]];
+  if(scene==='slope'){
+    for(var x of [SLOPE_START,SLOPE_END])if(x>x0&&x<x1)pts.push([x,groundAt(scene,x)]);
+  }else if(scene==='cliff'&&x0<=CLIFF_EDGE&&x1>CLIFF_EDGE){
+    if(x0<CLIFF_EDGE)pts.push([CLIFF_EDGE,0]);pts.push([CLIFF_EDGE,-CLIFF_DROP]);
+  }
+  pts.push([x1,groundAt(scene,x1)]);return pts;
+}
+function terrainScreen(x,y){return [SXf(x),SYf(y)];}
+function terrainSide(){
+  var sc=scenery(),g=H*.84,camX=cam.x,s=cam.scale,
+    xl=camX+(W*.66-W)/s-.8,xr=camX+W*.66/s+.8;
+  // Mountains in the distance; the foreground is the exact flight terrain.
+  var ridgeY=H*.78;
+  richSky(ridgeY,camX*.27,'field');
+  slopedRidge(ridgeY,camX*s*.017,H*.66,'#a3b9c6',83,W*.63);
+  slopedRidge(ridgeY,camX*s*.034,H*.46,'#829ba4',29,W*.43);
+  slopedRidge(ridgeY,camX*s*.056,H*.31,'#668b83',19,W*.37);
+  slopedRidge(ridgeY,camX*s*.078,H*.19,'#587a63',16,W*.24);
+  var pts=elevationPoints(sc,xl,xr).map(function(p){return terrainScreen(p[0],p[1]);}),poly=pts.concat([[SXf(xr),H+100],[SXf(xl),H+100]]);
+  shape(poly,sc==='cliff'?'#a59476':'#8b8a60');
+  // Layered exposed rock is intentionally graphical; the collision profile is the line above.
+  ctx.save();ctx.beginPath();ctx.moveTo(poly[0][0],poly[0][1]);for(var i=1;i<poly.length;i++)ctx.lineTo(poly[i][0],poly[i][1]);ctx.closePath();ctx.clip();
+  var gy=SYf(0),off=((camX*s*.22)%85+85)%85;
+  for(var j=-2;j<Math.ceil(H/26)+1;j++){var y=j*26;ctx.beginPath();ctx.moveTo(-20,y+10);for(var x=0;x<=W+20;x+=18)ctx.lineTo(x,y+10*Math.sin((x-off)*.021+j*.47));ctx.lineWidth=5;ctx.strokeStyle=j%2?'rgba(100,87,66,.18)':'rgba(244,213,158,.16)';ctx.stroke();}
+  for(var j=0;j<Math.ceil(W/60)+1;j++){var x=j*60+off;seg(x,0,x+47,H,'rgba(78,72,55,.19)',1);}
+  ctx.restore();
+  // Turf cap (not a separate collider).
+  for(var i=1;i<pts.length;i++){var a=pts[i-1],b=pts[i];
+    if(Math.abs(a[0]-b[0])<.01){seg(a[0],a[1],b[0],b[1],'#86745d',2.3);continue;}
+    shape([a,b,[b[0],b[1]+Math.max(3,s*.08)],[a[0],a[1]+Math.max(3,s*.08)]],'#879c50');
+    seg(a[0],a[1],b[0],b[1],'#c5d58b',2);
+  }
+  var from=Math.floor(xl*2),to=Math.ceil(xr*2);
+  for(var n=from;n<=to;n++){var x=n*.5,y=groundAt(sc,x),p=terrainScreen(x,y);if(p[0]<-20||p[0]>W+20||p[1]<-30||p[1]>H+20)continue;
+    var r=rnd(n+101),size=clamp(s*.042,2,8);
+    reed(p[0]+r*4,p[1],size,n);if(n%3===0&&r>.35)ellipse(p[0],p[1]+1,size*.55,size*.23,'#c4b28d');
+  }
+  ctx.font='600 11px sans-serif';ctx.textAlign='center';
+  for(var m=Math.max(0,Math.floor(xl));m<=xr;m++){var p=terrainScreen(m,groundAt(sc,m));var big=m%5===0;if(p[1]>H-12||p[1]<0)continue;seg(p[0],p[1],p[0],p[1]+(big?13:6),'#fff7d4',big?2:1);if(big||s>110){ctx.fillStyle='#fffbe1';ctx.fillText(m===0?'START':m+'m',p[0],p[1]+26);}}
+  var edge=SXf(CLIFF_EDGE),ey=SYf(0),label=sc==='cliff'?'落差 12m':'下り 15°';
+  if(edge>=0&&edge<=W&&ey>18&&ey<H-20){ctx.fillStyle='#173b5c';ctx.fillRect(edge-45,ey-42,90,21);ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.fillText(label,edge,ey-27);seg(edge,ey-21,edge,ey,'#fff4c5',1);}
+}
+function terrainStrip(sc,x0,x1,z0,z1,color,offset){
+  offset=offset||0;var p=elevationPoints(sc,x0,x1);
+  // Far-to-near ordering is preserved for the vertical cliff seam.
+  for(var j=p.length-1;j>0;j--){var a=p[j-1],b=p[j];
+    if(Math.abs(a[0]-b[0])<1e-9){
+      if(Math.abs(a[1]-b[1])<1e-9)continue;
+      var ymin=Math.min(a[1],b[1]),ymax=Math.max(a[1],b[1]),rock=['#97876e','#b4a085','#8c7f6d','#ad987a','#9a886c','#a69e7b'];
+      for(var k=0;k<6;k++){var y0=lerp(ymin,ymax,k/6),y1=lerp(ymin,ymax,(k+1)/6);poly3([[a[0],y0,z0],[a[0],y1,z0],[a[0],y1,z1],[a[0],y0,z1]],rock[k]);}
+    }else poly3([[a[0],a[1]+offset,z0],[b[0],b[1]+offset,z0],[b[0],b[1]+offset,z1],[a[0],a[1]+offset,z1]],color);
+  }
+}
+function terrainFlight(){
+  var sc=scenery(),hz=H*.5+cp.f*cp.st/cp.ct,h=clamp(hz,0,H);
+  richSky(hz+H*.20,cp.x*.12,'field');
+  slopedRidge(h+H*.15,cp.x*.22,H*.56,'#a0b6c5',83,W*.62);
+  slopedRidge(h+H*.24,cp.x*.43,H*.40,'#78969c',29,W*.41);
+  slopedRidge(H,cp.x*.75,H*.38,'#5e8971',19,W*.31);
+  var start=Math.floor(cp.x/2)*2;
+  terrainStrip(sc,start-6,start+240,-160,160,sc==='cliff'?'#859e62':'#88a359');
+  for(var i=46;i>=-2;i--){
+    var x=start+i*2,n=Math.floor(x/2);
+    terrainStrip(sc,x,x+2,-28,28,sc==='cliff'?'#859e62':'#88a359');
+    for(var j=0;j<8;j++){
+      var seed=n*59+j*7,z=-12+24*rnd(seed),z1=z+.12+rnd(seed+3)*.65,xx=x+.1+rnd(seed+5)*1.45;
+      if(sc==='cliff'&&Math.abs(xx-CLIFF_EDGE)<.35)continue;
+      terrainStrip(sc,xx,Math.min(x+2,xx+.16+rnd(seed+6)*.95),z,z1,rnd(seed+2)>.5?'rgba(199,218,128,.30)':'rgba(51,96,43,.17)',.013);
+    }
+  }
+
+  var base=Math.floor(cp.x/4);
+  for(var i=21;i>=-1;i--)for(var side of [-1,1]){
+    var n=base+i,x=n*4+.32*rnd(n+5),z=side*(4.4+rnd(n*3+side)*7.5),floor=groundAt(sc,x),height=1.2+rnd(n*7+side)*1.4;
+    // Pine-like trees keep the central flight path visually unobstructed.
+    if(sc==='cliff'&&Math.abs(x-CLIFF_EDGE)<1.3)continue;
+    var p=project([x,floor,z]),t=project([x,floor+height,z]);
+    if(!p||!t)continue;var rh=Math.abs(p[1]-t[1]);if(rh<2||rh>H*2||p[0]<-rh||p[0]>W+rh)continue;
+    var px=p[0],py=p[1],tx=t[0],ty=t[1];seg(px,py,tx,ty+rh*.42,'#6b6749',Math.max(1,rh*.046));
+    for(var k=0;k<3;k++){var top=ty+k*rh*.18,bot=ty+rh*(.45+.19*k),wid=rh*(.17+.038*k);shape([[tx,top],[tx-wid,bot],[tx+wid,bot]],['#436c4c','#335a43','#416f4d'][k]);}
+  }
+  // Actual terrain reference poles and ground ticks.
+  for(var m=Math.max(0,Math.ceil(cp.x/5)*5);m<cp.x+65;m+=5){
+    var gy=groundAt(sc,m),a=project([m,gy+.44,1.7]);if(!a||a[0]<-50||a[0]>W+50)continue;
+    var sz=clamp(cp.f*.15/a[2],4,56);line3([m,gy,1.7],[m,gy+.44,1.7],'#f2e5bd',Math.max(1,sz*.10));ctx.fillStyle='#fff5d6';ctx.fillRect(a[0]-sz*.66,a[1]-sz*.37,sz*1.32,sz*.74);ctx.font='600 '+Math.max(6,sz*.46)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#355445';if(sz>7)ctx.fillText(m+'m',a[0],a[1]+sz*.17);
+  }
+}
+function terrainGoalSide(t){
+  var sc=scenery(),x=SXf(t),g=SYf(groundAt(sc,t));
+  if(SXf(t-5)<0||SXf(t+5)>W)return;
+  for(var i=5;i>=1;i--){for(var side of [-1,1]){var x0=t+side*i,x1=t+side*(i-1),a=terrainScreen(x0,groundAt(sc,x0)),b=terrainScreen(x1,groundAt(sc,x1));shape([[a[0],a[1]-2],[b[0],b[1]-2],[b[0],b[1]+17],[a[0],a[1]+17]],ZONE_COLORS[i-1],'#fff9df',.7);}}
+  if(x>=-28&&x<=W+28&&g>0&&g<H+15){seg(x,g-24,x,g+17,'#fff4bc',2.5);ctx.fillStyle='#173b5c';ctx.fillRect(x-28,g-46,56,21);ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(t+'m',x,g-31);}
+}
+function terrainGoal3(t){
+  var sc=scenery(),y=groundAt(sc,t);
+  for(var i=5;i>=1;i--){terrainStrip(sc,t-i,t-i+1,-1.4,1.4,ZONE_COLORS[i-1],.019);terrainStrip(sc,t+i-1,t+i,-1.4,1.4,ZONE_COLORS[i-1],.019);}
+  for(var i=-5;i<=5;i++){var yy=groundAt(sc,t+i)+.023;line3([t+i,yy,-1.4],[t+i,yy,1.4],'#fff9e5',i===0?3:1.1);}
+  for(var side of [-1,1]){line3([t,y,side*1.48],[t,y+.72,side*1.48],'#fff4cf',2.8);poly3([[t,y+.72,side*1.48],[t,y+.47,side*1.48],[t,y+.60,side*.85]],'#ffbc3a');}
+  var p=project([t,y+.84,0]);if(p&&p[0]>0&&p[0]<W&&p[1]>0&&p[1]<H){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#173b5c';ctx.fillRect(p[0]-28,p[1]-15,56,21);ctx.fillStyle='#fff';ctx.fillText(t+'m',p[0],p[1]);}
+}
+
 function drawGoalSide(){
   var t=goalX();if(!t)return;
+  if(isTerrain(scenery())){terrainGoalSide(t);return;}
   var g=H*.84,x=SXf(t);
   if(SXf(t-5)<0||SXf(t+5)>W)return;
   for(var i=5;i>=1;i--){ctx.fillStyle=ZONE_COLORS[i-1];ctx.fillRect(SXf(t+i),g-3,SXf(t+i-1)-SXf(t+i),20);ctx.fillRect(SXf(t-i+1),g-3,SXf(t-i)-SXf(t-i+1),20);}
@@ -1132,6 +1309,7 @@ function drawGoalSide(){
 }
 function drawGoal3(){
   var t=goalX();if(!t)return;
+  if(isTerrain(scenery())){terrainGoal3(t);return;}
   for(var i=5;i>=1;i--){var c=ZONE_COLORS[i-1];flatStrip(t-i,t-i+1,-1.4,1.4,c,.019);flatStrip(t+i-1,t+i,-1.4,1.4,c,.019);}
   for(var i=-5;i<=5;i++)line3([t+i,.023,-1.4],[t+i,.023,1.4],'#fff9e5',i===0?3:1.1);
   for(var i of [-1,1]){line3([t,0,i*1.48],[t,.72,i*1.48],'#fff4cf',2.8);poly3([[t,.72,i*1.48],[t,.47,i*1.48],[t,.60,i*.85]],'#ffbc3a');}
@@ -1232,7 +1410,7 @@ function drawImmersive(){
   var s=flight.sim.s,body=flight.sim.body,p=flight.sim.p,fp=viewMode==='nose';
   makeCamera(s,visualDt);flightLandscape();
   // 接地面の位置を示す影。実際の高度に応じて淡くなる。
-  var sh=project([s[0],.01,0]);if(sh&&!fp){var lr=clamp(cp.f*.18/sh[2],2,130);ellipse(sh[0],sh[1],lr,lr*.22,'rgba(29,67,30,'+clamp(.32-s[1]*.07,.07,.30)+')');}
+  var floor=groundAt(scenery(),s[0]),sh=project([s[0],floor+.01,0]);if(sh&&!fp){var lr=clamp(cp.f*.18/sh[2],2,130);ellipse(sh[0],sh[1],lr,lr*.22,'rgba(29,67,30,'+clamp(.32-(s[1]-floor)*.07,.07,.30)+')');}
   if(!fp){airflow3(s,body,p);paper3(s,body,p);}
   else{
     // 視界端の機首位置の目安。物理姿勢とは別の固定HUDではなく、機首方向に追従した視界。
@@ -1317,8 +1495,8 @@ function render(now){
   if(flight){var s=flight.sim.s;x=s[0];y=s[1];th=s[4];body=flight.sim.body;pp=flight.sim.p;}
   else{body=makeBody(params);pp=params;x=hand.x;y=hand.y;th=((hand.valid?hand.angle:0)+params.stance)*D2R;}
   /* 影 */
-  var sh=clamp(0.3-y*0.05,0,0.3);
-  if(sh>0.01){ctx.fillStyle='rgba(60,40,10,'+sh+')';ctx.beginPath();ctx.ellipse(SXf(x),H*0.84+10,Math.max(8,0.14*cam.scale),3,0,0,6.283);ctx.fill();}
+  var floor=groundAt(scenery(),x),sh=clamp(0.3-(y-floor)*0.05,0,0.3);
+  if(sh>0.01){ctx.fillStyle='rgba(60,40,10,'+sh+')';ctx.beginPath();ctx.ellipse(SXf(x),SYf(floor)+10,Math.max(8,0.14*cam.scale),3,0,0,6.283);ctx.fill();}
   drawPlane(ctx,x,y,th,body,pp,1);
   /* 粒子 */
   for(var i=0;i<particles.length;i++){var q=particles[i];ctx.fillStyle='rgba(160,130,90,'+clamp(q.life/0.6,0,1)*0.6+')';ctx.beginPath();ctx.arc(SXf(q.x),SYf(q.y),Math.max(1.5,q.r*cam.scale),0,6.283);ctx.fill();}
@@ -1362,7 +1540,7 @@ function calcThrow(now){
 function targetScale(){
   if(!flight)return readyScale();
   var s=flight.sim.s,sp=Math.hypot(s[2],s[3]);
-  var sH=(H*0.84-H*0.12)/(Math.max(s[1],1.0)+0.35);
+  var sH=(H*0.84-H*0.12)/(Math.max(s[1]-Math.min(cam.base,groundAt(scenery(),s[0])),1.0)+0.35);
   var sV=lerp(190,95,clamp((sp-3)/10,0,1));
   var p=1+0.08*(1-clamp(slow.t/0.35,0,1));
   return Math.max(15,Math.min(sH,sV*p));
@@ -1391,17 +1569,22 @@ function update(dtw,now){
   if(flight)tx=flight.sim.s[0]+(visualFlying()?clamp(flight.sim.s[2]*.10,0,1.1):0);
   var k=1-Math.exp(-dtw*(visualFlying()?8:5));
   cam.x+=(tx-cam.x)*k;
-  cam.scale+=(targetScale()-cam.scale)*(1-Math.exp(-dtw*3));
+  var base=flight?groundAt(scenery(),flight.sim.s[0]):0;
+  if(scenery()==='cliff')cam.base=base;else cam.base+=(base-cam.base)*(1-Math.exp(-dtw*5));
+  var want=targetScale();cam.scale+=(want-cam.scale)*(1-Math.exp(-dtw*3));
+  // Never let the aircraft move above the visible frame during sudden altitude/terrain changes.
+  if(flight&&isTerrain(scenery()))cam.scale=Math.min(cam.scale,want);
   /* 粒子 */
-  for(var i=particles.length-1;i>=0;i--){var q=particles[i];q.life-=dtw;q.x+=q.vx*dtw;q.y+=q.vy*dtw;q.vy-=3*dtw;if(q.y<0){q.y=0;q.vy*=-0.2;}if(q.life<=0)particles.splice(i,1);}
+  for(var i=particles.length-1;i>=0;i--){var q=particles[i];q.life-=dtw;q.x+=q.vx*dtw;q.y+=q.vy*dtw;q.vy-=3*dtw;var qfloor=groundAt(scenery(),q.x);if(q.y<qfloor){q.y=qfloor;q.vy*=-0.2;}if(q.life<=0)particles.splice(i,1);}
   /* 風切り音 */
   if(flight&&state==='flying'&&!flight.sim.landed)Snd.wind(Math.hypot(flight.sim.s[2],flight.sim.s[3]));else Snd.wind(0);
   /* HUD */
   $('#hud').style.visibility=(flight&&state!=='landed')?'visible':'hidden';
+  var liveGE=$('#geLive'),gr=flight&&state==='flying'&&!flight.sim.landed&&cfg.geOn?flight.sim.geReduction:0;liveGE.hidden=!(gr>=.03);if(gr>=.03)liveGE.innerHTML='地面効果　誘導抗力係数 <b>−'+(gr*100).toFixed(0)+'%</b>';
   if(flight){
     var s=flight.sim.s;
     $('#hSpd').textContent=Math.hypot(s[2],s[3]).toFixed(1);
-    $('#hAlt').textContent=Math.max(0,s[1]).toFixed(2);
+    $('#hAlt').textContent=Math.max(0,s[1]-groundAt(scenery(),s[0])).toFixed(2);
     $('#hDst').textContent=s[0].toFixed(2);
     $('#hTim').textContent=(flight.sim.landT!=null?flight.sim.landT:flight.sim.tAir).toFixed(2);
   }
@@ -1424,22 +1607,22 @@ function showToast(t){var el=$('#toast');el.textContent=t;el.classList.remove('s
 function onLand(){
   var s=flight.sim.s;
   Snd.thump(flight.sim.landV);
-  for(var i=0;i<14;i++){particles.push({x:s[0],y:0.02,vx:(Math.random()-0.2)*1.6,vy:Math.random()*1.2,life:0.4+Math.random()*0.3,r:0.01+Math.random()*0.012});}
+  for(var i=0;i<14;i++){particles.push({x:s[0],y:groundAt(scenery(),s[0])+.02,vx:(Math.random()-0.2)*1.6,vy:Math.random()*1.2,life:0.4+Math.random()*0.3,r:0.01+Math.random()*0.012});}
 }
 function pad(n){return (n<10?'0':'')+n;}
 function fmtDate(ts){var d=new Date(ts);return pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
 function finishFlight(){
   var sim=flight.sim;state='landed';
   var sm=summary(sim);
-  if(sm.bad){setHint('計算エラーのため中断しました。もう一回投げてください',true);return;}
+  if(sm.bad){setHint(sim.timeout?'飛行時間の上限（60秒）に到達しました。もう一回投げてください':'計算エラーのため中断しました。もう一回投げてください',true);return;}
   lastCapture={samples:flight.capture};
   var target=flight.target, touch=sim.landX, error=target&&Number.isFinite(touch)?Math.abs(touch-target):null;
-  var prevBestD=records.reduce(function(m,r){return Math.max(m,r.dist);},-1e9);
+  var group=terrainGroup(flight.stage),prevBestD=records.reduce(function(m,r){return terrainGroup(r.stage)===group&&r.pv===PHYS_VER?Math.max(m,r.dist):m;},-1e9);
   var rec={id:Date.now()+'_'+Math.floor(Math.random()*1000),ts:Date.now(),dist:+sm.dist.toFixed(2),time:+sm.time.toFixed(2),maxAlt:+sm.maxAlt.toFixed(2),
     vmax:+sm.vmax.toFixed(1),landV:+sm.landV.toFixed(1),thrV:+sm.thrV.toFixed(1),thrA:+sm.thrA.toFixed(0),
-    wMass:sim.p.wMass,wPos:sim.p.wPos,tailTwist:sim.p.tailTwist,wingTwist:sim.p.wingTwist,handH:sim.p.handH,stance:sim.p.stance,easy:sim.p.easy,pv:PHYS_VER,ge:cfg.geOn?1:0,geT:+sm.geT.toFixed(2),ev:sm.events};
+    wMass:sim.p.wMass,wPos:sim.p.wPos,tailTwist:sim.p.tailTwist,wingTwist:sim.p.wingTwist,handH:sim.p.handH,stance:sim.p.stance,easy:sim.p.easy,pv:PHYS_VER,ge:cfg.geOn?1:0,geT:+sm.geT.toFixed(3),geMax:+(sim.geMax*100).toFixed(1),ev:sm.events};
   rec.stage=flight.stage;rec.target=target;rec.touchdown=Number.isFinite(touch)?+touch.toFixed(3):null;rec.targetError=error===null?null:+error.toFixed(3);rec.score=target?landingScore(error):null;
-  var bestError=target?records.reduce(function(m,r){return r.target===target&&Number.isFinite(r.targetError)?Math.min(m,r.targetError):m;},Infinity):Infinity;
+  var bestError=target?records.reduce(function(m,r){return terrainGroup(r.stage)===group&&r.pv===PHYS_VER&&r.target===target&&Number.isFinite(r.targetError)?Math.min(m,r.targetError):m;},Infinity):Infinity;
   var goal=$('#challengeResult');goal.hidden=!target;goal.classList.toggle('hit',rec.score>0);
   var perfect=rec.score===100;goal.classList.toggle('perfect',perfect);$('#result').classList.toggle('perfect-result',perfect);
   if(target&&error!==null){
@@ -1450,11 +1633,11 @@ function finishFlight(){
   }else goal.textContent='接地点を計測できませんでした';
   records.push(rec);if(records.length>200)records=records.slice(-200);
   saveRecs(records);lastRecord=rec;
-  ghost=trail.map(function(p){return [p[0],p[1]];});
-  var nb=records.length>1&&rec.dist>prevBestD;
+  ghost=trail.map(function(p){return [p[0],p[1]];});ghostTerrain=group;
+  var nb=prevBestD>-1e9&&rec.dist>prevBestD;
   $('#rRank').innerHTML=rankOf(Math.max(0,rec.dist))+(nb?'<span class="newbest">ベスト更新！</span>':'');
-  $('#rChips').innerHTML=sm.events.map(function(t){return '<span class="chip">'+t+'</span>';}).join('')+(rec.geT>=0.15?'<span class="chip">地面効果 '+rec.geT.toFixed(1)+' s</span>':'');
-  $('#rMini').innerHTML='<span>滞空 <b>'+rec.time.toFixed(2)+' s</b></span><span>最高高度 <b>'+rec.maxAlt.toFixed(2)+' m</b></span><span>最高速度 <b>'+rec.vmax.toFixed(1)+' m/s</b></span><span>着地速度 <b>'+rec.landV.toFixed(1)+' m/s</b></span><span>投射速度 <b>'+rec.thrV.toFixed(1)+' m/s</b></span><span>投射角 <b>'+rec.thrA.toFixed(0)+'°</b></span>';
+  $('#rChips').innerHTML=sm.events.map(function(t){return '<span class="chip">'+t+'</span>';}).join('')+(rec.geMax>=3?'<span class="chip">地面効果：最大 −'+rec.geMax.toFixed(0)+'% / '+rec.geT.toFixed(2)+' s</span>':'');
+  $('#rMini').innerHTML='<span>滞空 <b>'+rec.time.toFixed(2)+' s</b></span><span>最高地上高 <b>'+rec.maxAlt.toFixed(2)+' m</b></span><span>最高速度 <b>'+rec.vmax.toFixed(1)+' m/s</b></span><span>着地速度 <b>'+rec.landV.toFixed(1)+' m/s</b></span><span>投射速度 <b>'+rec.thrV.toFixed(1)+' m/s</b></span><span>投射角 <b>'+rec.thrA.toFixed(0)+'°</b></span>';
   $('#result').hidden=false;$('#rDist').textContent='0.00 m';
   resultAnim={start:performance.now(),to:rec.dist};
   setHint('');
@@ -1462,7 +1645,7 @@ function finishFlight(){
 }
 function resetToReady(){
   celebration=null;replay=null;lastCapture=null;$('#replayControls').hidden=true;$('#challengeResult').hidden=true;$('#result').classList.remove('perfect-result');$('#challengeResult').classList.remove('perfect');
-  state='ready';flight=null;trail=[];particles=[];resultAnim=null;cinematic.blend=0;cam.x=0;cam.scale=readyScale();refreshScenario();
+  state='ready';flight=null;trail=[];particles=[];resultAnim=null;cinematic.blend=0;cam.x=0;cam.base=0;cam.scale=readyScale();refreshScenario();
   $('#result').hidden=true;$('#toast').classList.remove('show');
   hand.x=0;hand.y=params.handH;hand.valid=false;hand.speed=0;hand.samples=[];
   setHint('画面を押して、右→左へ勢いよくドラッグ。離した瞬間に飛びます');
@@ -1475,7 +1658,7 @@ function release(now){
     setHint('勢いが足りません。左へ勢いよく引いて、離してみてね',true);return;
   }
   var spd=clamp(hand.speed,2,15),ang=hand.angle;
-  flight={sim:newSim(params,hand.x,hand.y,spd,ang),acc:0,evIdx:0,stage:stageChoice,target:challengeTarget,elapsed:0,capture:[]};sampleFlight(true);
+  flight={sim:newSim(params,hand.x,hand.y,spd,ang,stageChoice),acc:0,evIdx:0,stage:stageChoice,target:challengeTarget,elapsed:0,capture:[]};sampleFlight(true);
   trail=[];lastTrailT=-1;slow.t=0;state='flying';cinematic.blend=0;effectTime=0;
   setHint('');Snd.whoosh(spd);
 }
@@ -1597,13 +1780,14 @@ $('#btnReset').addEventListener('click',function(){params=Object.assign({},DEF_P
 /* ===== 記録 ===== */
 function renderRecords(){
   $('#storageWarn').hidden=storageOK;
-  var bd=records.reduce(function(m,r){return r.dist>m.dist?r:m;},{dist:-1e9});
-  var bt=records.reduce(function(m,r){return r.time>m.time?r:m;},{time:-1e9});
-  $('#bests').innerHTML=records.length?'<div>ベスト飛距離 <b>'+bd.dist.toFixed(2)+' m</b></div><div>ベスト滞空時間 <b>'+bt.time.toFixed(2)+' s</b></div><div>記録数 <b>'+records.length+'</b></div>'+(lastRecord?'<div>今回 <b>'+lastRecord.dist.toFixed(2)+' m</b> / '+lastRecord.time.toFixed(2)+' s</div>':''):'<div>まだ記録がありません。投げてみよう！</div>';
+  var group=terrainGroup(stageChoice),oldRank=$('#rankModel').value==='old',ranking=records.filter(function(r){return terrainGroup(r.stage)===group&&(oldRank?r.pv!==PHYS_VER:r.pv===PHYS_VER);}),groupName=(group==='flat'?'平地':terrainName(stageChoice))+(oldRank?'・旧モデル':'・現モデル');
+  var bd=ranking.reduce(function(m,r){return r.dist>m.dist?r:m;},{dist:-1e9});
+  var bt=ranking.reduce(function(m,r){return r.time>m.time?r:m;},{time:-1e9});
+  $('#bests').innerHTML='<div>ランキング：<b>'+groupName+'</b></div>'+(ranking.length?'<div>ベスト飛距離 <b>'+bd.dist.toFixed(2)+' m</b></div><div>ベスト滞空時間 <b>'+bt.time.toFixed(2)+' s</b></div><div>記録数 <b>'+records.length+'</b></div>':'<div>この地形の記録はまだありません</div>')+(lastRecord?'<div>今回 <b>'+lastRecord.dist.toFixed(2)+' m</b> / '+lastRecord.time.toFixed(2)+' s</div>':'');
   function cond(r){return r.wMass.toFixed(1)+'g@'+r.wPos+'mm';}
-  var head='<tr><th>日時</th><th>距離</th><th>滞空</th><th>重り</th><th>尾翼</th><th>主翼</th><th>着地目標 / 誤差</th></tr>';
-  function row(r,i){return '<tr class="hist" data-id="'+r.id+'" title="押すと条件を復元"><td>'+(i!=null?i+'. ':'')+fmtDate(r.ts)+'</td><td>'+r.dist.toFixed(2)+'m</td><td>'+r.time.toFixed(2)+'s</td><td>'+cond(r)+'</td><td>'+r.tailTwist+'°</td><td>'+r.wingTwist+'°</td><td>'+(r.target&&Number.isFinite(r.targetError)?r.target+'m / '+r.targetError.toFixed(2)+'m / '+(r.score??landingScore(r.targetError))+'点':'—')+'</td></tr>';}
-  var top=records.slice().sort(function(a,b){return b.dist-a.dist;}).slice(0,5);
+  var head='<tr><th>日時</th><th>コース</th><th>距離</th><th>滞空</th><th>重り</th><th>尾翼</th><th>主翼</th><th>着地目標 / 誤差</th></tr>';
+  function row(r,i){return '<tr class="hist" data-id="'+r.id+'" title="押すと条件を復元"><td>'+(i!=null?i+'. ':'')+fmtDate(r.ts)+'</td><td>'+terrainName(r.stage)+(r.pv===PHYS_VER?'':'（旧）')+'</td><td>'+r.dist.toFixed(2)+'m</td><td>'+r.time.toFixed(2)+'s</td><td>'+cond(r)+'</td><td>'+r.tailTwist+'°</td><td>'+r.wingTwist+'°</td><td>'+(r.target&&Number.isFinite(r.targetError)?r.target+'m / '+r.targetError.toFixed(2)+'m / '+(r.score??landingScore(r.targetError))+'点':'—')+'</td></tr>';}
+  var top=ranking.slice().sort(function(a,b){return b.dist-a.dist;}).slice(0,5);
   $('#tblTop').innerHTML=head+top.map(function(r,i){return row(r,i+1);}).join('');
   var hist=records.slice(-20).reverse();
   $('#tblHist').innerHTML=head+hist.map(function(r){return row(r,null);}).join('');
@@ -1616,16 +1800,16 @@ function onRowClick(e){
   if(oldEasy){params.easy=DEF_P.easy;}
   var geWas=(r.ge!=null)?!!r.ge:false,geChg=(!!cfg.geOn!==geWas);
   cfg.geOn=geWas?1:0;$('#chkGE').checked=geWas;
-  syncUI(null);if(state==='ready'){hand.y=params.handH;stageChoice=['field','river','gym','coast'].includes(r.stage)?r.stage:'field';challengeTarget=TARGETS.includes(r.target)?r.target:0;$('#stageChoice').value=stageChoice;$('#challengeChoice').value=String(challengeTarget);refreshScenario();}
+  syncUI(null);if(state==='ready'){hand.y=params.handH;stageChoice=['field','river','gym','coast','slope','cliff'].includes(r.stage)?r.stage:'field';challengeTarget=TARGETS.includes(r.target)?r.target:0;$('#stageChoice').value=stageChoice;$('#challengeChoice').value=String(challengeTarget);refreshScenario();renderRecords();}
   setHint(oldEasy?'条件を復元しました（旧版の記録のため、飛びやすさ補正は既定値にしました）':(geChg?'条件を復元しました（この記録は地面効果'+(geWas?'あり':'なし')+'のため、地面効果を'+(geWas?'ON':'OFF')+'にしました）':'この記録の条件を調整パネルに復元しました'));
 }
-$('#tblTop').addEventListener('click',onRowClick);$('#tblHist').addEventListener('click',onRowClick);
+$('#rankModel').addEventListener('change',renderRecords);$('#tblTop').addEventListener('click',onRowClick);$('#tblHist').addEventListener('click',onRowClick);
 $('#btnClear').addEventListener('click',function(){if(window.confirm('記録をすべて消去します。よろしいですか？')){records=[];lastRecord=null;saveRecs(records);renderRecords();}});
 $('#btnCsv').addEventListener('click',function(){
-  var h=['日時','飛距離(m)','滞空時間(s)','最高高度(m)','最高速度(m/s)','着地速度(m/s)','投射速度(m/s)','投射角(deg)','重り重さ(g)','重り位置(mm)','尾翼ひねり(deg)','主翼ひねり(deg)','持ち手高さ(m)','構え角(deg)','飛びやすさ補正','コメント','地面効果(0/1)','地面効果の時間(s)','モデル版','風景','目標(m)','最初の接地(m)','目標誤差(m)','得点'];
+  var h=['日時','飛距離(m)','滞空時間(s)','最高地上高(m)','最高速度(m/s)','着地速度(m/s)','投射速度(m/s)','投射角(deg)','重り重さ(g)','重り位置(mm)','尾翼ひねり(deg)','主翼ひねり(deg)','持ち手高さ(m)','構え角(deg)','飛びやすさ補正','コメント','地面効果(0/1)','地面効果の時間(s)','モデル版','風景','目標(m)','最初の接地(m)','目標誤差(m)','得点','最大誘導抗力低減(%)'];
   var lines=[h.join(',')];
   records.forEach(function(r){var d=new Date(r.ts);var ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
-    lines.push([ds,r.dist,r.time,r.maxAlt,r.vmax,r.landV,r.thrV,r.thrA,r.wMass,r.wPos,r.tailTwist,r.wingTwist,r.handH,r.stance,r.easy,'"'+(r.ev||[]).join('/')+'"',(r.ge||0),(r.geT||0),(r.pv||1),(r.stage||'field'),(r.target||''),(r.touchdown??''),(r.targetError??''),(r.target?(r.score??landingScore(r.targetError)):'')].join(','));});
+    lines.push([ds,r.dist,r.time,r.maxAlt,r.vmax,r.landV,r.thrV,r.thrA,r.wMass,r.wPos,r.tailTwist,r.wingTwist,r.handH,r.stance,r.easy,'"'+(r.ev||[]).join('/')+'"',(r.ge||0),(r.geT||0),(r.pv||1),(r.stage||'field'),(r.target||''),(r.touchdown??''),(r.targetError??''),(r.target?(r.score??landingScore(r.targetError)):''),(r.geMax??'')].join(','));});
   var blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);var d=new Date();
   a.download='紙飛行機記録_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.csv';
@@ -1638,13 +1822,13 @@ $('#btnMute').addEventListener('click',function(){
 /* ===== 開発者パネル ===== */
 var DEV=[['clAlpha','揚力傾斜 CLα（/rad）',0.1],['stallDeg','失速角（°）',0.5],['cd0','基本抗力 CD0',0.005],['kInd','誘導抗力 k',0.01],['cmq','ピッチ減衰係数',0.05],
  ['dwn','吹き下ろし係数',0.05],['tau','フラップ効果 τ',0.05],['flapCm','ひねりのCm係数',0.05],['cm0w','主翼 CmAC',0.005],['tailIncDeg','尾翼の取付角（°）',0.1],['wingIncDeg','主翼の取付角（°）',0.1],
- ['bodyCdA','胴体抗力 CdA（m²）',0.0001],['slideDec','床の滑走減速（m/s²）',0.5],['hz','物理更新（Hz）',10],['throwGain','投げ速度の換算係数',0.05],['mThresh','安定判定のしきい値',0.01],['easyLift','補正の揚力側の効き（指数）',0.05],['easyDrag','補正の抗力側の効き（指数）',0.1],['geSpan','地面効果の基準スパン（m）',0.01],['geLift','地面効果の揚力増加係数',0.05]];
+ ['bodyCdA','胴体抗力 CdA（m²）',0.0001],['slideDec','床の滑走減速（m/s²）',0.5],['hz','物理更新（Hz）',10],['throwGain','投げ速度の換算係数',0.05],['mThresh','安定判定のしきい値',0.01],['easyLift','補正の揚力側の効き（指数）',0.05],['easyDrag','補正の抗力側の効き（指数）',0.1],['geSpan','地面効果の主翼幅（m）',0.001],['geLift','地面効果の揚力感度（1＝標準）',0.05]];
 (function(){
   var g=$('#devGrid');
   DEV.forEach(function(d){
     var l=document.createElement('label');l.textContent=d[1];l.htmlFor='dv_'+d[0];
     var i=document.createElement('input');i.type='number';i.id='dv_'+d[0];i.step=d[2];i.value=cfg[d[0]];
-    i.addEventListener('input',function(){var v=parseFloat(i.value);if(isFinite(v)){if(d[0]==='hz')v=clamp(v,60,960);cfg[d[0]]=v;updateStatus();drawSection();}});
+    i.addEventListener('input',function(){var v=parseFloat(i.value);if(isFinite(v)){if(d[0]==='hz')v=clamp(v,60,960);if(d[0]==='geSpan')v=clamp(v,.05,1);if(d[0]==='geLift')v=clamp(v,0,1.5);cfg[d[0]]=v;updateStatus();drawSection();}});
     g.appendChild(l);g.appendChild(i);
   });
 })();
@@ -1724,7 +1908,7 @@ function buildLast(){
   var r=lastRecord||records[records.length-1];
   if(!r)return '<div class="acard info"><h4>まだ飛行記録がありません</h4><div>1回投げてから開くと、そのときの飛び方を解説します。</div></div>';
   var m=marginOf(r),h='',has=function(t){return (r.ev||[]).indexOf(t)>=0;},got=false;
-  h+='<div class="sumline">距離 <b>'+r.dist.toFixed(2)+' m</b>｜滞空 <b>'+r.time.toFixed(2)+' s</b>｜投射 <b>'+r.thrV.toFixed(1)+' m/s・'+r.thrA+'°</b>｜最高高度 '+r.maxAlt.toFixed(2)+' m｜着地速度 '+r.landV.toFixed(1)+' m/s</div>';
+  h+='<div class="sumline">距離 <b>'+r.dist.toFixed(2)+' m</b>｜滞空 <b>'+r.time.toFixed(2)+' s</b>｜投射 <b>'+r.thrV.toFixed(1)+' m/s・'+r.thrA+'°</b>｜最高地上高 '+r.maxAlt.toFixed(2)+' m｜着地速度 '+r.landV.toFixed(1)+' m/s</div>';
   h+='<div class="sumline" style="margin-top:4px">条件：重り '+r.wMass.toFixed(1)+'g@'+r.wPos+'mm｜尾翼 '+r.tailTwist+'°｜主翼 '+r.wingTwist+'°｜構え角 '+(r.stance||0)+'°｜静安定余裕 <b>'+(m*100).toFixed(0)+'%</b></div>';
   function sg(){var o=[];if(r.thrA>=20)o.push('投射角を10°前後に下げる');if(m<cfg.mThresh)o.push('重りを機首側へ');if(r.tailTwist>=3)o.push('尾翼を下げる（−1〜2°）');if(r.thrV>=11)o.push('投げを6〜10 m/sに');if((r.stance||0)>=10)o.push('構え角を0°に');return o.length?'<br>試すこと：'+o.join(' ／ '):'';}
   if(has('失速！')){got=true;h+=card('warn','失速が出ました','迎角が約14°を超えて、揚力が急に減り、機首を振りながら落ちています。主な原因は、①投げ上げ（今回は '+r.thrV.toFixed(1)+' m/s・'+r.thrA+'°）、②重心が後ろ（余裕 '+(m*100).toFixed(0)+'%）、③尾翼の上げ（'+r.tailTwist+'°）です。'+sg());}
@@ -1732,7 +1916,7 @@ function buildLast(){
   if(has('宙返り！')){got=true;h+=card('bad','宙返りが出ました','機首が一周以上回っています。重心が中立点より後ろ（不安定）、または尾翼の上げすぎ＋強い投げが典型です。余裕は '+(m*100).toFixed(0)+'% でした。'+sg());}
   if(has('ふわふわ滞空')){got=true;h+=card('ok','ふわふわ滞空しました','4秒以上、ゆっくり沈む滑空でした。軽め・重心が後ろ寄り・やさしい投げのときの特徴です。');}
   if(!got){h+=card('ok','素直な滑空でした','失速・ダイブ・宙返りは出ていません。'+(r.dist>=10?'距離も十分です。':'距離を伸ばすなら、「困ったときは」の「もっと遠くへ」を試してください。'));}
-  if(r.geT>=0.15)h+=card('info','地面効果が効きました（約'+r.geT.toFixed(1)+'秒）','接地の前に、翼が床から約'+(cfg.geSpan*100).toFixed(0)+' cm以内を飛んでいました。誘導抗力が減り、揚力が少し増えていますが、飛距離への影響はごくわずかです。');
+  if(r.geT>0)h+=card('info','地面効果の有意な区間（約'+r.geT.toFixed(2)+'秒）',r.geMax!=null?'主翼の誘導抗力係数の最大低減率：'+r.geMax.toFixed(1)+'%。総抗力の低減率とは異なり、距離の増加を保証しません。':'旧モデルによる計算結果です。');
   if(r.thrA>=25)h+=card('info','投射角が高めでした（'+r.thrA+'°）','上向きの速度が大きいと、高く上がる分だけ速度を失い、失速→落下になりがちです。標準機体で6 m/sなら、投射角10°以下で約13〜15m、20°で約11m、25°以上は失速でした。');
   else if(r.thrA<=-5)h+=card('info','下向きに投げていました（'+r.thrA+'°）','勢いはつきますが、床までの時間が短く、距離が伸びにくくなります。');
   if(r.thrV>=11)h+=card('info','強い投げでした（'+r.thrV.toFixed(1)+' m/s）','揚力が大きくなって駆け上がり、失速しやすくなります。尾翼を−1°にすると、強い投げでも伸びやすくなります。');
@@ -1749,13 +1933,13 @@ var MREF=[
  {tip:'SKYbrary: Ground Effect（EUROCONTROL）。地面効果の定義と、誘導抗力・揚力への影響',html:'SKYbrary Aviation Safety (EUROCONTROL), &quot;Ground Effect&quot;.',url:'https://skybrary.aero/articles/ground-effect'},
  {tip:'Lee & Lin (2022): 低レイノルズ数での地面効果中の翼の実験研究のレビュー',html:'T. Lee and G. Lin, &quot;Review of experimental investigations of wings in ground effect at low Reynolds numbers,&quot; <i>Frontiers in Aerospace Engineering</i>, Vol. 1, 2022, doi:10.3389/fpace.2022.975158.',url:'https://www.frontiersin.org/journals/aerospace-engineering/articles/10.3389/fpace.2022.975158/full'},
  {tip:'Mantle (2016): 地面効果中の翼の揚力・抗力の閉形式の理論（Prandtl・Wieselsberger 以来の理論を整理）',html:'P. J. Mantle, &quot;Induced drag of wings in ground effect,&quot; <i>The Aeronautical Journal</i>, Vol. 120, No. 1234, pp. 1867-1890, Dec. 2016.',url:'https://doi.org/10.1017/aer.2016.106'},
- {tip:'Unseel: 地面効果の解説（教育用ウェブ教材）。h/b≈0.1 で誘導抗力が自由空間の約72%',html:'Unseel, &quot;Ground Effect &mdash; Wing Lift, Car Downforce, Induced Drag&quot;（教育用ウェブ教材。査読文献ではありません）。',url:'https://unseel.com/engineering/ground-effect-aero'}
+ {tip:'FAA Pilot’s Handbook of Aeronautical Knowledge: Ground Effect, p. 5-11。一定揚力での誘導抗力低減率の3参考値',html:'FAA, <i>Pilot’s Handbook of Aeronautical Knowledge</i>, § Ground Effect, p. 5-11. h/b=0.10で47.6%、0.25で23.5%、1.00で1.4%の誘導抗力低減（一般的参考値、紙飛行機の測定ではない）。',url:'https://www.faa.gov/sites/faa.gov/files/pilots/pilot_handbook.pdf#page=110'}
 ];
 function mrf(n){return '<a class="rf" href="#mref'+n+'" data-ref="'+n+'" title="'+esc('['+n+'] '+MREF[n-1].tip)+'">['+n+']</a>';}
 function glideEstimate(){
   var best=null,sp=[4,5,6],k,r,t,a0,b0,dy,dx,ld;
   for(k=0;k<sp.length;k++){
-    r=runFlight(params,sp[k],0,{trace:true});t=r.trace;
+    r=runFlight(params,sp[k],0,{trace:true,scene:'field'});t=r.trace;
     if(!t||t.length<20||r.events.length)continue;
     a0=t[Math.floor(t.length*0.4)];b0=t[Math.floor(t.length*0.8)];dy=a0[1]-b0[1];dx=b0[0]-a0[0];
     if(dy<0.05)continue;ld=dx/dy;
@@ -1775,7 +1959,7 @@ function cfgRow(key,sym,unit,kind,desc,dec){
 var TG={th:'<span class="tg th">理論</span>',ap:'<span class="tg ap">近似</span>',tu:'<span class="tg tu">調整値</span>',no:'<span class="tg no">未対応</span>'};
 function buildModel(){
   var h='',re1=4*A.cw/1.5e-5,re2=8*A.cw/1.5e-5,g=glideEstimate(),i;
-  h+='<div class="mtop"><span class="mtag">MODEL NOTE</span><span class="mchip">縦面3自由度・準定常空力モデル</span><span class="mchip">モデル版 '+PHYS_VER+'（地面効果あり。v3.5 以降）</span><span class="mchip">積分 RK4・&Delta;t = 1/'+cfg.hz+' s</span></div>';
+  h+='<div class="mtop"><span class="mtag">MODEL NOTE</span><span class="mchip">縦面3自由度・準定常空力モデル</span><span class="mchip">モデル版 '+PHYS_VER+'（'+(isTerrain(stageChoice)?'局所地形・改良地面効果':'改良地面効果')+'）</span><span class="mchip">積分 RK4・&Delta;t = 1/'+cfg.hz+' s</span></div>';
   h+='<div class="acard info"><h4>このシミュレーターは何を計算しているか</h4><div>飛行機を<b>剛体</b>とみなし、<b>主翼</b>と<b>水平尾翼</b>を2枚の小さな翼として、重力・揚力・抗力から<b>運動方程式</b>を毎回解いています。飛行機の飛行力学で標準的な枠組みです'+mrf(1)+mrf(2)+'。紙飛行機を同様の方程式で扱う例もあります'+mrf(4)+'。ただし、翼の係数は実機の測定値ではなく、<b>傾向が体感に合うよう調整した値</b>です（下の「理論と調整値の区別」を参照）。</div></div>';
 
   h+='<h4 class="mh">1. 計算の流れ<small>1ステップ = 1/'+cfg.hz+' 秒を繰り返し</small></h4><div class="mflow">'+
@@ -1796,9 +1980,9 @@ function buildModel(){
    '<div class="eq"><span class="no">(8)</span><span><i>SM</i> = (<i>x<sub>np</sub></i> &minus; <i>x<sub>cg</sub></i>) / <i>c<sub>w</sub></i>,　<i>x<sub>np</sub></i> = (<i>K<sub>w</sub>x<sub>w</sub></i> + <i>K<sub>t</sub>x<sub>t</sub></i>) / (<i>K<sub>w</sub></i> + <i>K<sub>t</sub></i>)</span><span class="cap">静安定余裕・中立点（<i>K<sub>w</sub></i> = <i>C<sub>L&alpha;</sub>S<sub>w</sub></i>, <i>K<sub>t</sub></i> = <i>C<sub>L&alpha;</sub>S<sub>t</sub></i>(1 &minus; <i>K<sub>&epsilon;</sub></i>)）</span></div>'+
    '<div class="eq"><span class="no">(9)</span><span><i>M<sub>q</sub></i> = &minus;<i>C<sub>mq</sub></i> &middot; &frac12;<i>&rho;V S<sub>w</sub> c<sub>w</sub></i><sup>2</sup> <i>q</i></span><span class="cap">ピッチ減衰（機首の振れを止める）</span></div>'+
    '<div class="eq"><span class="no">(10)</span><span><i>C<sub>L</sub></i> &rarr; <i>C<sub>L</sub></i> &middot; <i>k<sub>e</sub></i><sup>'+cfg.easyLift+'</sup>,　<i>C<sub>D</sub></i> &rarr; <i>C<sub>D</sub></i> / <i>k<sub>e</sub></i><sup>'+cfg.easyDrag+'</sup></span><span class="cap">飛びやすさ補正 <i>k<sub>e</sub></i>（調整値）</span></div>'+
-   '<div class="eq"><span class="no">(11)</span><span><i>&phi;</i> = (16<i>h</i>/<i>b</i>)<sup>2</sup> / (1 + (16<i>h</i>/<i>b</i>)<sup>2</sup>),　<i>C<sub>D</sub></i> = <i>C<sub>D0</sub></i> + <i>k</i> <i>&phi;</i> <i>C<sub>L</sub></i><sup>2</sup></span><span class="cap">地面効果：誘導抗力の低減（<i>h</i> &lt; <i>b</i> のときのみ。<i>h</i>/<i>b</i> = 0.1 で <i>&phi;</i> &asymp; 0.72）</span></div>'+
-     '<div class="eq"><span class="no">(12)</span><span><i>C<sub>L</sub></i> &rarr; <i>C<sub>L</sub></i> [1 + <i>g<sub>E</sub></i> (1 &minus; <i>&phi;</i>)],　<i>&epsilon;</i> &rarr; <i>&phi;</i> <i>&epsilon;</i></span><span class="cap">地面効果：揚力の増加と吹き下ろしの低減（<i>g<sub>E</sub></i> は調整値）</span></div>'+
-     '</div><div class="keys" style="margin-top:2px"><i>S</i>：翼面積、<i>V</i>：翼の位置での対気速度、<i>&phi;</i>：後縁ひねり角、<i>&tau;</i>：ひねりの効き（フラップ効果）、<i>x</i>：機首からの距離、<i>c<sub>w</sub></i>：主翼の平均翼弦、<i>h</i>：主翼の空力中心の床からの高さ、<i>b</i>：地面効果の基準スパン</div>';
+   '<div class="eq"><span class="no">(11)</span><span><i>r</i> = max(0.02, <i>h/b</i>)、<i>R</i> = 1 / (1 + 11.41993<i>r</i> &minus; 11.12903<i>r</i><sup>2</sup> + 70.13767<i>r</i><sup>3</sup>)、<i>&phi;</i>=1&minus;<i>R</i></span><span class="cap">一定揚力での誘導抗力低減。FAAの3参考値に合わせた独自の補間近似（紙飛行機の測定式ではない）。崖端では補正を減衰。</span></div>'+
+     '<div class="eq"><span class="no">(12)</span><span><i>C<sub>D</sub></i> = <i>C<sub>D0</sub></i> + <i>k&phi;C<sub>L</sub></i><sup>2</sup>、線形域の<i>C<sub>L</sub></i> &rarr; <i>C<sub>L</sub></i> / (1 &minus; <i>qR</i>)、<i>q</i> = clamp(<i>C<sub>L&alpha;</sub>kg<sub>E</sub></i>,0,0.75)、<i>&epsilon;</i> &rarr; <i>&phi;&epsilon;</i></span><span class="cap">有限翼の誘導迎角低減を用いた線形近似。失速域は従来式。主翼・水平尾翼の各高さと翼幅を用いる。</span></div>'+
+     '</div><div class="keys" style="margin-top:2px"><i>S</i>：翼面積、<i>V</i>：翼の位置での対気速度、<i>&phi;</i>：後縁ひねり角、<i>&tau;</i>：ひねりの効き（フラップ効果）、<i>x</i>：機首からの距離、<i>c<sub>w</sub></i>：主翼の平均翼弦、<i>h</i>：各翼の面積加重1/4翼弦点の地面からの距離、<i>b</i>：各翼の投影翼幅</div>';
 
   h+='<h4 class="mh">3. 理論と調整値の区別<small>どこまでが教科書どおりか</small></h4><div class="legend">'+TG.th+' 標準の理論・手法をそのまま使用　'+TG.ap+' 簡略化した近似　'+TG.tu+' 体感に合わせた数値　'+TG.no+' モデルに入っていない</div><div class="mtbl"><table><tr><th>要素</th><th>このモデルでの扱い</th><th>根拠</th><th>区分</th></tr>'+
    '<tr><td>運動方程式（重力・慣性・モーメント）</td><td>縦面の3自由度（式 1, 2）</td><td>標準の飛行力学'+mrf(1)+mrf(2)+'</td><td>'+TG.th+'</td></tr>'+
@@ -1811,7 +1995,7 @@ function buildModel(){
    '<tr><td>ピッチ減衰</td><td>尾翼・胴体などの効果をまとめた1項（式 9）</td><td>減衰項の形は標準'+mrf(1)+mrf(2)+'。値は調整</td><td>'+TG.tu+'</td></tr>'+
    '<tr><td>各種係数（<i>C<sub>L&alpha;</sub>, C<sub>D0</sub>, k</i>、取付角など）</td><td>下の係数表のとおり</td><td>実機の測定値ではなく、傾向が体感に合うよう設定</td><td>'+TG.tu+'</td></tr>'+
    '<tr><td>飛びやすさ補正</td><td>揚力を少し増やし、抗力を減らす（式 10）</td><td>実機との差を埋める係数</td><td>'+TG.tu+'</td></tr>'+
-   '<tr><td>地面効果</td><td>翼の高さ <i>h</i> が基準スパン <i>b</i> 以内のとき、誘導抗力を <i>&phi;</i> 倍・揚力を増やし・吹き下ろしを <i>&phi;</i> 倍（式 11, 12）。<span class="keys">'+(cfg.geOn?'現在 ON':'現在 OFF')+'</span></td><td>地面効果の定義と効き方'+mrf(6)+mrf(7)+mrf(8)+'。<i>&phi;</i> の式は広く使われる簡易式で、<i>h</i>/<i>b</i> = 0.1 の値は解説ページ'+mrf(9)+'と一致。揚力増加の係数 <i>g<sub>E</sub></i> は調整値</td><td>'+TG.ap+'</td></tr>'+
+   '<tr><td>地面効果</td><td>主翼・尾翼の投影翼幅と高さに応じ、誘導抗力・線形揚力傾斜・吹き下ろしを補正（式11,12）。<span class="keys">'+(cfg.geOn?'現在 ON':'現在 OFF')+'</span></td><td>地面効果の定義と効き方'+mrf(6)+mrf(7)+mrf(8)+'。参考値はFAA教材'+mrf(9)+'。補間曲線と有限翼の線形近似であり、紙飛行機の低Re実験による較正は未実施。</td><td>'+TG.ap+'</td></tr>'+
      '<tr><td>低レイノルズ数特有の流れ</td><td>入っていない。代表Re は約 '+(re1/1e4).toFixed(1)+'〜'+(re2/1e4).toFixed(1)+' &times; 10<sup>4</sup>（4〜8 m/s）</td><td>紙飛行機はおよそ 2〜5 &times; 10<sup>4</sup> とされる'+mrf(5)+'。近い領域（6 &times; 10<sup>4</sup>〜2 &times; 10<sup>5</sup>）の平板翼の実験がある'+mrf(3)+'</td><td>'+TG.no+'</td></tr>'+
    '<tr><td>低アスペクト比翼の渦による揚力</td><td>入っていない</td><td>小さな翼で効きが大きくなる現象。必要なら係数の調整で代用</td><td>'+TG.no+'</td></tr>'+
    '<tr><td>紙の変形・風・乱れ・左右の運動</td><td>入っていない（縦面のみ・剛体・無風）</td><td>—</td><td>'+TG.no+'</td></tr>'+
@@ -1830,11 +2014,11 @@ function buildModel(){
    cfgRow('cmq','C<sub>mq</sub>','',TG.tu,'ピッチ減衰係数',2)+
    cfgRow('easyLift','p<sub>L</sub>','',TG.tu,'補正の揚力側の指数',2)+
    cfgRow('easyDrag','p<sub>D</sub>','',TG.tu,'補正の抗力側の指数',2)+
-     cfgRow('geSpan','b','m',TG.tu+' 主翼面積÷平均翼弦（約0.18 m）から設定','地面効果の基準スパン',2)+
-     cfgRow('geLift','g<sub>E</sub>','',TG.tu,'地面効果の揚力増加係数',2)+
+     cfgRow('geSpan','b','m',TG.ap+' 表示機体投影翼幅'+(WING_GEO.span*100).toFixed(1)+'cmを既定値に設定','地面効果の主翼幅',3)+
+     cfgRow('geLift','g<sub>E</sub>','',TG.tu,'有限翼の揚力感度（1＝標準）',2)+
    '<tr><td>飛びやすさ補正の既定値</td><td><i>k<sub>e</sub></i></td><td>'+DEF_P.easy.toFixed(2)+'</td><td>'+TG.tu+'</td></tr>'+
    '<tr><td>空気密度・重力加速度</td><td><i>&rho;, g</i></td><td>'+RHO+' kg/m<sup>3</sup>, '+G+' m/s<sup>2</sup></td><td>'+TG.th+' 標準値</td></tr>'+
-   '<tr><td>機体諸元（A4紙の機体を想定）</td><td>—</td><td>全長 '+A.L+' m／主翼 '+A.Sw+' m<sup>2</sup>・翼弦 '+A.cw+' m／尾翼 '+A.St+' m<sup>2</sup>／素の質量 '+(A.mBody*1000)+' g</td><td>'+TG.tu+' 設定値</td></tr>'+
+   '<tr><td>機体諸元（A4紙の機体を想定）</td><td>—</td><td>全長 '+A.L+' m／主翼有効面積 '+A.Sw+' m<sup>2</sup>・有効翼弦 '+A.cw+' m／尾翼有効面積 '+A.St+' m<sup>2</sup>（旧モデル較正値、OFFを維持）<br>描画形状からの投影主翼幅 '+(WING_GEO.span*100).toFixed(1)+'cm・面積 '+(WING_GEO.area*10000).toFixed(1)+'cm²・平均翼弦 '+(WING_GEO.chord*100).toFixed(1)+'cm、尾翼幅 '+(TAIL_GEO.span*100).toFixed(1)+'cm<br>素の質量 '+(A.mBody*1000)+' g</td><td>'+TG.tu+' 設定値</td></tr>'+
    '</table></div>';
 
   h+='<h4 class="mh">5. 参照例との比較<small>数値の目安として</small></h4><div class="mtbl"><table><tr><th>項目</th><th>Princeton大学の例'+mrf(4)+'</th><th>このシミュレーター（現在の設定）</th></tr>'+
@@ -1847,20 +2031,61 @@ function buildModel(){
   var gc=geCompare();
   h+='<h4 class="mh">6. 地面効果の影響<small>この設定で ON / OFF を比べた結果（その場で計算）</small></h4><div class="mtbl mtbl-s"><table><tr><th>投げ方</th><th>OFF</th><th>ON</th><th>差</th><th>効いた時間</th></tr>';
   for(i=0;i<gc.length;i++){var q=gc[i],dd=q.on.dist-q.off.dist;h+='<tr><td>'+q.n+'<br><span class="keys">'+q.v+' m/s・'+q.a+'&deg;</span></td><td>'+q.off.dist.toFixed(2)+' m</td><td>'+q.on.dist.toFixed(2)+' m</td><td>'+(dd>=0?'+':'')+dd.toFixed(2)+' m</td><td>'+q.on.geT.toFixed(2)+' s</td></tr>';}
-  h+='</table></div><div class="acard info"><h4>影響が小さい理由</h4><div>地面効果が効くのは、翼が床から基準スパン（約'+(cfg.geSpan*100).toFixed(0)+' cm）以内にいる間だけです。機体の下端（キール）が床に触れると、翼の高さは約3〜7 cmで飛行が終わります。そのため、効く領域にいるのは接地の直前の0.1秒未満（上表）で、その間の揚力の増加は数%程度です。実機で見られる、床すれすれの伸びを再現するものではありません。実機での効きの大きさは確認していません。</div></div>';
+  h+='</table></div><div class="acard info"><h4>低高度の飛行を比較してみよう</h4><div>表示形状の主翼幅は約'+(WING_GEO.span*100).toFixed(1)+'cm。参考曲線は高さが主翼幅の1/4で誘導抗力23.5%低減、1/10で47.6%低減。ただし紙飛行機の飛距離を保証する値ではありません。普通の投げ方は接地直前まで高く飛ぶため差が小さい場合もあります。⑥地面効果実験で開始高さを変えて比較できます。斜面は局所地表への法線距離、崖端は平面近似を減衰させます。</div></div>';
   h+='<h4 class="mh">7. できること・できないこと</h4>'+
    '<div class="acard ok"><h4>できる</h4><div>重心・重り・ひねり・投げ方を変えたときの、飛び方が<b>変わる向きと大きさの目安</b>を体感すること。同じ条件なら同じ結果になります（固定時間刻み）。</div></div>'+
    '<div class="acard warn"><h4>保証しない</h4><div>飛距離・滞空時間の<b>絶対値</b>や、特定の実機との一致。実機との照合は行っていません。</div></div>'+
-   '<div class="acard info"><h4>扱わない</h4><div>左右の運動（ロール・旋回）、紙の変形、風・乱れ、低レイノルズ数に特有の流れ、床に着いてからの跳ね返り。縦面（上下方向）だけの簡易モデルです。風景の切替は視覚演出で、壁や水面との衝突・風は計算しません。</div></div>';
+   '<div class="acard info"><h4>扱わない</h4><div>左右の運動（ロール・旋回）、紙の変形、風・乱れ、低レイノルズ数に特有の流れ、床に着いてからの跳ね返り。縦面（上下方向）だけの簡易モデルです。平地4風景の違いは視覚演出のみ。山の斜面（15°、約16mの落差）と崖（12mの落差）は地形高度を飛行式・地面効果・接地に反映します。斜面と崖は最初の接地で停止し、滑走・壁や水面との衝突・風、地形を回り込む気流は計算しません。</div></div>';
 
   h+='<h4 class="mh">8. 参考文献<small>書誌情報は 2026-12-25 に実在を確認</small></h4><ol class="reflist" style="list-style:none">';
   for(i=0;i<MREF.length;i++){h+='<li id="mref'+(i+1)+'"><b>['+(i+1)+']</b> '+MREF[i].html+' <a class="ext" href="'+MREF[i].url+'" target="_blank" rel="noopener noreferrer">'+MREF[i].url+'</a></li>';}
-  h+='</ol><p class="disc">※本文中の[1]〜[9]は、各資料の一般的な内容に基づく根拠の目安です。個々の式のページや章まで照合したものではありません。ネットワークに接続していない環境では、リンクは開けません。</p>';
+  h+='</ol><p class="disc">※[9] Ground Effect節 p.5-11の3参考値から地面効果近似を作成。[1]〜[8]は各資料の一般的な根拠の目安です。ネットワークに接続していない環境では、リンクは開けません。</p>';
   return h;
 }
+// Independent flat-ground experiment. No scores, saves, live state, or parameter edits.
+function geLabCase(p,h,v,a,on){
+  var keep=cfg.geOn;cfg.geOn=on?1:0;
+  try{
+    var sim=newSim(p,0,0,v,a,'field'),off=wingClearance(sim.s,sim.body,'field');
+    sim.s[1]=h-off;sim.maxAlt=sim.s[1];var dt=1/cfg.hz,trace=[],n=0;
+    if(lowestY(sim.s,sim.body,'field')<=0)return {invalid:true,trace:[]};
+    trace.push([0,h,0]);
+    while(!sim.landed&&!sim.done&&n<cfg.hz*20){stepSim(sim,dt);n++;if(n%Math.max(1,Math.round(cfg.hz/45))===0||sim.done||sim.landed)trace.push([sim.s[0],Math.max(0,wingClearance(sim.s,sim.body,'field')),sim.tAir]);}
+    return {dist:sim.landX!=null?sim.landX:sim.s[0],time:sim.tAir,peak:sim.geMax*100,geT:sim.geT,landed:sim.landed,bad:!!sim.bad,trace:trace};
+  }finally{cfg.geOn=keep;}
+}
+function labChart(off,on){
+  var all=off.trace.concat(on.trace),xmin=Math.min(0,...all.map(p=>p[0])),xmax=Math.max(1,...all.map(p=>p[0])),ymax=Math.max(cfg.geSpan*.35,.15,...all.map(p=>p[1]))*1.10;
+  var W=660,H=290,L=58,R=19,T=17,B=44,PW=W-L-R,PH=H-T-B;
+  function X(x){return L+(x-xmin)/(xmax-xmin)*PW;}function Y(y){return T+PH*(1-y/ymax);}
+  function path(tr){return tr.map(function(p,i){return (i?'L':'M')+X(p[0]).toFixed(2)+' '+Y(p[1]).toFixed(2);}).join(' ');}
+  var shade=Math.min(ymax,cfg.geSpan*.25),h='<svg class="ge-lab-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="主翼地上高と水平距離のON OFF比較グラフ"><rect x="'+L+'" y="'+Y(shade)+'" width="'+PW+'" height="'+(Y(0)-Y(shade))+'" fill="#f4edcf"/>';
+  for(var i=0;i<=5;i++){var yy=ymax*i/5,xx=xmin+(xmax-xmin)*i/5;h+='<path d="M'+L+' '+Y(yy)+'H'+(W-R)+' M'+X(xx)+' '+T+'V'+Y(0)+'" stroke="#dae6ef" stroke-width="1"/><text x="'+(L-7)+'" y="'+(Y(yy)+4)+'" font-size="13" text-anchor="end" fill="#4e6476">'+(yy*100).toFixed(1)+'</text><text x="'+X(xx)+'" y="'+(Y(0)+18)+'" font-size="13" text-anchor="middle" fill="#4e6476">'+xx.toFixed(1)+'</text>';}
+  h+='<path d="M'+L+' '+T+'V'+Y(0)+'H'+(W-R)+'" stroke="#204561" fill="none"/><text x="'+(L+PW*.5)+'" y="'+(H-5)+'" text-anchor="middle" font-size="13" fill="#284c67">水平距離 (m)</text><text x="14" y="'+(T+PH*.5)+'" transform="rotate(-90 14 '+(T+PH*.5)+')" text-anchor="middle" font-size="13" fill="#284c67">主翼地上高 (cm)</text>';
+  h+='<path d="'+path(off.trace)+'" stroke="#6d8396" stroke-width="2.4" stroke-dasharray="6 4" fill="none"/><path d="'+path(on.trace)+'" stroke="#18856c" stroke-width="3" fill="none"/>';
+  for(var k of [[off,'#6d8396'],[on,'#18856c']]){var e=k[0].trace.at(-1);h+='<circle cx="'+X(e[0])+'" cy="'+Y(e[1])+'" r="4" fill="'+k[1]+'"/>';}
+  h+='</svg><div class="keys" style="text-align:center"><span style="color:#18856c">━━ ON</span>　<span style="color:#6d8396">┄┄ OFF</span>　<span style="background:#f4edcf;padding:1px 5px">主翼幅の1/4以下</span>　●終点（接地または20秒）</div>';
+  return h;
+}
+function renderGELab(){
+  var name=$('#labPreset').value||'float',h=clamp(Number($('#labHeight').value)||10,5,150)/100,v=clamp(Number($('#labSpeed').value)||4,2,15),a=clamp(Number($('#labAngle').value)||0,-15,30);
+  var p=name==='current'?Object.assign({},params):Object.assign({},DEF_P,PRESETS[name]||PRESETS.float),off=geLabCase(p,h,v,a,false),on=geLabCase(p,h,v,a,true),out=$('#labOutput');
+  if(off.invalid||on.invalid||off.bad||on.bad){out.innerHTML='<div class="acard warn"><h4>この条件では比較できません</h4><div>機体が最初から地面に触れているか、計算が安定しません。開始高さや投射角を調整してください。</div></div>';return;}
+  var dd=on.dist-off.dist,dt=on.time-off.time,fmt=function(x){return (x>=0?'+':'')+x.toFixed(2);};
+  var html='<div class="ge-lab-grid" style="margin-top:10px"><div class="ge-lab-metric">OFF　水平距離<b>'+off.dist.toFixed(2)+' m</b>'+off.time.toFixed(2)+' 秒'+(off.landed?'（接地）':'（20秒時点）')+'</div><div class="ge-lab-metric on">ON　水平距離<b>'+on.dist.toFixed(2)+' m</b>'+on.time.toFixed(2)+' 秒'+(on.landed?'（接地）':'（20秒時点）')+'</div></div>';
+  html+='<div class="sumline" style="margin-top:8px">ON − OFF： <b>'+fmt(dd)+'m</b>・<b>'+fmt(dt)+'秒</b>　主翼の誘導抗力最大低減 '+on.peak.toFixed(1)+'%（係数のみ）</div>'+labChart(off,on);
+  html+='<h4 class="mh">参考曲線と設定寸法</h4><div class="keys">描画主翼の投影翼幅 '+(WING_GEO.span*100).toFixed(1)+'cm（現在の地面効果設定 '+(cfg.geSpan*100).toFixed(1)+'cm）、翼面積 '+(WING_GEO.area*10000).toFixed(1)+'cm²、尾翼幅 '+(TAIL_GEO.span*100).toFixed(1)+'cm。基準空力係数は旧モデルの調整値を維持。</div>';
+  html+='<div class="mtbl mtbl-s"><table><tr><th>高さ / 翼幅</th><th>主翼地上高</th><th>旧式の低減</th><th>新式の低減（FAA参考値）</th></tr>';
+  for(var r of [1,.25,.1]){var old=r>=1?0:100/(1+Math.pow(16*r,2)),now=100/(1+11.419929674*r-11.129030336*r*r+70.13767209*r*r*r);html+='<tr><td>'+r.toFixed(2)+'</td><td>'+ (cfg.geSpan*r*100).toFixed(1)+'cm</td><td>'+old.toFixed(1)+'%</td><td>'+now.toFixed(1)+'%</td></tr>';}
+  html+='</table></div><p class="disc">新式は<a class="ext" href="https://www.faa.gov/sites/faa.gov/files/pilots/pilot_handbook.pdf#page=110" target="_blank" rel="noopener noreferrer">FAA Pilot’s Handbook, Ground Effect p.5-11</a>の一般的な3参考値に合わせた独自の補間です。紙飛行機の実測とは未照合。姿勢が変わるため、ONで必ず遠くへ飛ぶとは限りません。実験はランキングに登録されません。</p>';
+  out.innerHTML=html;
+}
+$('#labRun').addEventListener('click',renderGELab);
+
 function renderAdvice(){
   document.querySelectorAll('#adv [data-tab]').forEach(function(b){b.setAttribute('aria-selected',b.getAttribute('data-tab')===advTab?'true':'false');});
-  ['now','last','know','fix','model'].forEach(function(t){$('#advp_'+t).hidden=(t!==advTab);});
+  ['now','last','know','fix','model','gelab'].forEach(function(t){$('#advp_'+t).hidden=(t!==advTab);});
+  if(advTab==='gelab')renderGELab();
   if(advTab==='now')$('#advp_now').innerHTML=buildNow();
   if(advTab==='last')$('#advp_last').innerHTML=buildLast();
   if(advTab==='model'){
@@ -1900,7 +2125,7 @@ $('#adv').addEventListener('click',function(e){
 
 /* ===== 起動 ===== */
 window.PaperSim={runFlight:runFlight,DEF_P:DEF_P,DEF_CFG:DEF_CFG,getCfg:function(){return cfg;},setCfg:function(o){Object.assign(cfg,o);},makeBody:makeBody,staticMargin:staticMargin,A:A,
-  getScenario:function(){return {stage:scenery(),target:goalX()};},landingScore:landingScore,getState:function(){return state;},getParams:function(){return params;},getRecords:function(){return records;},getHand:function(){return hand;},getCam:function(){return cam;},getView:function(){return viewMode;},geFactors:geFactors,getGliderProfile:function(p){return gliderProfile(p||params);},getGliderFaces:function(p){return gliderFaces(gliderProfile(p||params));},isStorageOK:function(){return storageOK;},PRESETS:PRESETS};
+  getScenario:function(){return {stage:scenery(),target:goalX()};},groundAt:groundAt,wingGeometry:WING_GEO,tailGeometry:TAIL_GEO,geLabCase:geLabCase,landingScore:landingScore,getState:function(){return state;},getParams:function(){return params;},getRecords:function(){return records;},getHand:function(){return hand;},getCam:function(){return cam;},getView:function(){return viewMode;},geFactors:geFactors,getGliderProfile:function(p){return gliderProfile(p||params);},getGliderFaces:function(p){return gliderFaces(gliderProfile(p||params));},isStorageOK:function(){return storageOK;},PRESETS:PRESETS};
 resize();syncUI(null);resetToReady();renderRecords();
 requestAnimationFrame(frame);
 })();
