@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>紙飛行機シミュレーター v3.5 | Sky Flight</title>
+<title>紙飛行機シミュレーター v3.6 | Sky Flight</title>
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -173,16 +173,31 @@ body.flight-full{overflow:hidden}
 @media(max-width:600px){.stage-wrap{min-height:315px;aspect-ratio:4/3}.flight-controls{top:6px;left:6px;right:6px}.flight-controls button{font-size:11px;padding:4px 7px;min-height:30px}.view-options button{min-width:38px}.view-options{padding:2px}.view-status{left:6px;top:47px;font-size:10px}.hud{top:68px;left:6px;right:6px;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.hud div{min-width:0;padding:2px 4px;font-size:10px}.hud b{font-size:13px}.hud small{font-size:9px}.result{top:75px;max-height:calc(100% - 82px)}.result .big{font-size:26px}.hint{font-size:11px;padding:3px 8px}}
 @media(max-width:360px){.flight-controls button{font-size:10px;padding:4px 5px}.view-options button{min-width:33px}.flight-actions{gap:2px}}
 @media(max-height:420px) and (orientation:landscape){.stage-wrap:fullscreen .result,.stage-wrap.pseudo-full .result{top:65px;max-height:calc(100% - 70px)}.stage-wrap:fullscreen .hud,.stage-wrap.pseudo-full .hud{top:50px}}
+/* v3.6: scenery and landing challenge */
+.scenario-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;color:#17425f}
+.scenario-bar label{display:flex;align-items:center;gap:5px;font-weight:bold;font-size:12px}
+.scenario-bar select{font:inherit;font-size:13px;color:#17425f;background:#f6faff;border:1px solid #bfd1e2;border-radius:6px;padding:5px;min-height:32px}
+.scenario-bar .keys{flex:1 1 150px}
+.challenge-result{font-size:12px;border-radius:7px;background:#eaf4ff;color:#17425f;padding:5px;margin-top:6px;font-weight:bold}
+.challenge-result.hit{background:#e3f5db;color:#27632a}
+.replay-controls{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;background:#143c58ed;color:#fff;z-index:6;border-radius:8px;padding:5px 8px;font-size:12px}
+.replay-controls button{min-height:30px}
+@media(max-width:600px){.scenario-bar{padding:6px;gap:5px}.scenario-bar .keys{flex-basis:100%;font-size:11px}.scenario-bar label{font-size:11px}.scenario-bar select{font-size:12px}.result button{font-size:11px}}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>✈ 紙飛行機シミュレーター v3.5</h1>
+  <h1>✈ 紙飛行機シミュレーター v3.6</h1>
   <p>A4紙の紙飛行機を投げよう。追尾・機首視点で滑空を楽しめます。</p>
 </header>
 
 <main class="layout">
   <section>
+    <div class="scenario-bar" aria-label="ステージとチャレンジ">
+      <label>風景 <select id="stageChoice"><option value="field">草原</option><option value="river">河川敷</option><option value="gym">体育館</option><option value="coast">海岸</option></select></label>
+      <label>モード <select id="challengeChoice"><option value="0">自由飛行</option><option value="10">10m 着地</option><option value="20">20m 着地</option><option value="30">30m 着地</option></select></label>
+      <span class="keys" id="challengeHint">風景は演出のみ（無風・同じ平地の物理計算）</span>
+    </div>
     <div class="stage-wrap" id="stageWrap">
       <canvas id="stage" aria-label="飛行画面。右から左へドラッグして離すと投げられます"></canvas>
       <div class="flight-controls" role="group" aria-label="飛行演出設定">
@@ -211,8 +226,10 @@ body.flight-full{overflow:hidden}
         <div class="big" id="rDist">0.00 m</div>
         <div class="chips" id="rChips"></div>
         <div class="mini" id="rMini"></div>
-        <div style="margin-top:6px"><button class="primary" id="btnAgain" type="button">もう一回（Space / R）</button> <button type="button" class="js-advice" data-tab="last">飛び方の解説</button></div>
+        <div class="challenge-result" id="challengeResult" hidden></div>
+        <div style="margin-top:6px"><button class="primary" id="btnAgain" type="button">もう一回（Space / R）</button> <button type="button" id="btnReplay">½速リプレイ</button> <button type="button" class="js-advice" data-tab="last">飛び方の解説</button></div>
       </div>
+      <div class="replay-controls" id="replayControls" hidden><span id="replayClock">REPLAY ×0.5</span><button type="button" id="btnReplayStop">リプレイ終了</button></div>
     </div>
     <div class="toolbar">
       <button type="button" id="btnMute" aria-pressed="false">🔊 効果音：ON</button>
@@ -509,6 +526,48 @@ function runFlight(p,speed,angle,opt){
 
 /* ===== 状態 ===== */
 var state='ready', flight=null, trail=[], ghost=[], particles=[], lastTrailT=0;
+var stageChoice='field', challengeTarget=0, replay=null, lastCapture=null;
+function visualFlying(){return state==='flying'||state==='replay';}
+function scenery(){return flight&&flight.stage?flight.stage:stageChoice;}
+function goalX(){return flight?flight.target:challengeTarget;}
+function refreshScenario(){
+  var locked=state==='holding'||visualFlying();
+  $('#stageChoice').disabled=locked;$('#challengeChoice').disabled=locked;
+  $('#challengeHint').textContent=challengeTarget?'目標 '+challengeTarget+'m ±1m に最初に接地しよう（滑走距離は含まない）':'風景は演出のみ（無風・同じ平地の物理計算）';
+}
+$('#stageChoice').addEventListener('change',function(){stageChoice=this.value;resetToReady();refreshScenario();});
+$('#challengeChoice').addEventListener('change',function(){challengeTarget=Number(this.value)||0;resetToReady();refreshScenario();});
+function sampleFlight(force){
+  var a=flight.capture, sim=flight.sim, last=a[a.length-1], t=flight.elapsed;
+  if(force||!last||t-last.t>=1/30){
+    var p={t:t,s:sim.s.slice(),air:sim.tAir,landed:sim.landed,landT:sim.landT};
+    if(last&&Math.abs(last.t-t)<1e-8)a[a.length-1]=p;else a.push(p);
+  }
+}
+function beginReplay(){
+  if(state!=='landed'||!lastCapture||lastCapture.samples.length<2)return;
+  replay={original:flight,trail:trail,ghost:ghost,samples:lastCapture.samples,time:0,i:0};
+  flight=Object.assign({},flight,{sim:Object.assign({},flight.sim,{s:replay.samples[0].s.slice(),tAir:0,landed:false,landT:null})});
+  state='replay';trail=[];ghost=[];particles=[];resultAnim=null;cinematic.blend=0;effectTime=0;cam.x=flight.sim.s[0];cam.scale=readyScale();
+  $('#result').hidden=true;$('#replayControls').hidden=false;refreshScenario();
+}
+function stopReplay(){
+  if(!replay)return;
+  flight=replay.original;trail=replay.trail;ghost=replay.ghost;replay=null;state='landed';particles=[];
+  cam.x=flight.sim.s[0];cinematic.blend=0;
+  $('#replayControls').hidden=true;$('#result').hidden=false;$('#rDist').textContent=flight.sim.s[0].toFixed(2)+' m';
+  refreshScenario();
+}
+function advanceReplay(dtw){
+  var r=replay,a=r.samples,end=a[a.length-1].t;r.time=Math.min(end,r.time+dtw*.5);
+  while(r.i+1<a.length&&a[r.i+1].t<=r.time){r.i++;var q=a[r.i];trail.push([q.s[0],q.s[1],Math.hypot(q.s[2],q.s[3]),q.s[4]]);}
+  var p=a[r.i],q=a[Math.min(r.i+1,a.length-1)],f=q.t>p.t?(r.time-p.t)/(q.t-p.t):0,sim=flight.sim;
+  sim.s=p.s.map(function(v,i){return lerp(v,q.s[i],f);});sim.tAir=lerp(p.air,q.air,f);sim.landed=p.landed;sim.landT=p.landT;
+  $('#replayClock').textContent='REPLAY ×0.5　'+r.time.toFixed(1)+' / '+end.toFixed(1)+'s';
+  if(r.time>=end)stopReplay();
+}
+$('#btnReplay').addEventListener('click',beginReplay);
+$('#btnReplayStop').addEventListener('click',stopReplay);
 var hand={x:0,y:1.5,samples:[],p0:null,pl0:null,cur:null,valid:false,speed:0,angle:0};
 var slow={t:99};
 var resultAnim=null, comments=[], lastRecord=null;
@@ -726,6 +785,7 @@ function ridge(horizon,shift,amp,color,spacing,seed){
 }
 function sideLandscape(){
   var ground=H*.84, s=cam.scale,shift=cam.x;
+  if(scenery()!=='field'){alternateSide(ground,s,shift);return;}
   sky(ground,shift,1);
   ridge(ground,shift*s*.045,H*.24,'#a1c4d5',W*.11,21);
   ridge(ground,shift*s*.10,H*.15,'#79adac',W*.085,92);
@@ -781,6 +841,7 @@ function makeCamera(s,dt){
 }
 function flightLandscape(){
   var hz=H*.5+cp.f*cp.st/cp.ct;
+  if(scenery()!=='field'){alternateFlight(hz);drawGoal3();return;}
   sky(hz,cp.x*.12,1.1);
   var h=clamp(hz,-H,2*H);
   ridge(h,cp.x*.75,H*.17,'#accbd7',W*.1,70);
@@ -808,6 +869,77 @@ function flightLandscape(){
     var sz=clamp(cp.f*.13/a[2],4,55);line3([m,0,-1.5],[m,.34,-1.5],'#dfeadc',Math.max(1,sz*.12));
     ctx.fillStyle='#fcf9d8';ctx.fillRect(a[0]-sz*.7,a[1]-sz*.4,sz*1.4,sz*.8);ctx.font='bold '+Math.max(6,sz*.49)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#365936';if(sz>7)ctx.fillText(m+'m',a[0],a[1]+sz*.18);
   }
+  drawGoal3();
+}
+function alternateSide(g,s,shift){
+  var scene=scenery(),gym=scene==='gym',coast=scene==='coast';
+  if(gym){
+    ctx.fillStyle=gradient(0,g,['#eaf0f5','#d9d3c2']);ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#8797a4';ctx.fillRect(0,0,W,H*.055);
+    var w=100,off=((shift*s*.34)%w+w)%w;
+    for(var i=-1;i<W/w+1;i++){
+      var x=i*w+off;
+      ctx.fillStyle='#b3bec5';ctx.fillRect(x,0,6,g);
+      ctx.fillStyle='#c9e9f6';ctx.fillRect(x+15,H*.20,w-28,H*.24);
+      ctx.strokeStyle='#829ba6';ctx.strokeRect(x+15,H*.20,w-28,H*.24);
+      ctx.beginPath();ctx.moveTo(x+w*.5,H*.20);ctx.lineTo(x+w*.5,H*.44);ctx.stroke();
+    }
+    ctx.fillStyle=gradient(g,H,['#e3c18b','#bd874e']);ctx.fillRect(0,g,W,H-g);
+    for(var i=-1;i<W/22+1;i++){ctx.strokeStyle='#b99266';ctx.beginPath();ctx.moveTo(i*22+((shift*s)%22+22)%22,g);ctx.lineTo(i*22+((shift*s)%22+22)%22,H);ctx.stroke();}
+  }else{
+    sky(g,shift,1);
+    ridge(g,shift*s*.038,H*(coast?.15:.20),coast?'#82aecc':'#8dbbc4',W*.13,21);
+    ctx.fillStyle=gradient(g-H*.17,g,[coast?'#60b3d2':'#76b4c5',coast?'#2898b9':'#438fa9']);ctx.fillRect(0,g-H*.17,W,H*.17);
+    for(var k=0;k<4;k++){ctx.strokeStyle='rgba(255,255,255,.40)';ctx.beginPath();let y=g-H*(.03+k*.035);for(var i=0;i<=W;i+=8){var yy=y+2*Math.sin(i*.045+shift*.4+k);if(i===0)ctx.moveTo(i,yy);else ctx.lineTo(i,yy);}ctx.stroke();}
+    ctx.fillStyle=gradient(g,H,coast?['#f5df9f','#cfa875']:['#a4c972','#6a9b43']);ctx.fillRect(0,g,W,H-g);
+    ctx.fillStyle=coast?'#fff0c8':'#d5e8a8';ctx.fillRect(0,g,W,2);
+  }
+  // Shared metric markings; ground height never changes.
+  var xl=cam.x+(W*.66-W)/s-1,xr=cam.x+W*.66/s+1;
+  ctx.font='11px sans-serif';ctx.textAlign='center';
+  for(var m=Math.max(0,Math.floor(xl));m<=xr;m++){var x=SXf(m);ctx.fillStyle='#fff';ctx.fillRect(x,g,1,m%5===0?16:7);if(m===0||m%5===0||s>110){ctx.fillStyle='#314e5b';ctx.fillText(m===0?'START':m+'m',x,g+27);}}
+}
+function alternateFlight(hz){
+  var scene=scenery(),gym=scene==='gym',coast=scene==='coast',h=clamp(hz,0,H);
+  if(gym){
+    ctx.fillStyle=gradient(0,Math.max(1,h),['#cedde9','#ebe3d0']);ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#8697a3';ctx.fillRect(0,0,W,H*.06);
+    var off=((cp.x*12)%100+100)%100;
+    for(var i=-1;i<W/100+1;i++){var x=i*100-off;ctx.fillStyle='#a6b2bc';ctx.fillRect(x,0,5,h);ctx.fillStyle='#c9eaf4';ctx.fillRect(x+15,h*.15,70,h*.42);ctx.strokeStyle='#879ca9';ctx.strokeRect(x+15,h*.15,70,h*.42);}
+    ctx.fillStyle=gradient(h,H,['#e4c18b','#ba844e']);ctx.fillRect(0,h,W,H-h);
+  }else{
+    sky(hz,cp.x*.12,1.1);
+    ridge(h,cp.x*.5,H*(coast?.10:.19),coast?'#81b5ca':'#83aaa8',W*.12,70);
+    ctx.fillStyle=gradient(h,H,coast?['#eed9a1','#cba576']:['#b6cf8e','#659340']);ctx.fillRect(0,h,W,H-h);
+  }
+  var first=Math.floor(cp.x/2)*2;
+  for(var i=30;i>=-1;i--){var x=first+i*2;
+    if(gym){poly3([[x,0,-10],[x+.09,0,-10],[x+.09,0,10],[x,0,10]],'#f9f2dd');}
+    else{
+      poly3([[x,0,-35],[x+2,0,-35],[x+2,0,-2.8],[x,0,-2.8]],coast?'#56b5cc':'#539cae');
+      line3([x,.005,-2.8],[x+2,.005,-2.8],'#e8efcc',2);
+      poly3([[x,0,-2.4],[x+.7,0,-2.4],[x+.7,0,8],[x,0,8]],coast?'rgba(255,248,206,.27)':'rgba(227,242,163,.20)');
+    }
+  }
+  for(var j=-3;j<=3;j++){var z=j*2;if(gym)line3([first-2,.004,z],[first+60,.004,z],'rgba(255,252,238,.72)',1.5);else line3([first-2,.004,z],[first+60,.004,z],coast?'rgba(255,247,213,.25)':'rgba(209,231,139,.35)',1);}
+  for(var m=Math.max(0,Math.ceil(cp.x/5)*5);m<cp.x+55;m+=5){var a=project([m,.35,1.5]);if(!a||a[0]<-50||a[0]>W+50)continue;
+    var sz=clamp(cp.f*.13/a[2],4,55);line3([m,0,1.5],[m,.35,1.5],'#eaf1e9',Math.max(1,sz*.12));ctx.fillStyle='#fff9df';ctx.fillRect(a[0]-sz*.7,a[1]-sz*.4,sz*1.4,sz*.8);ctx.font='bold '+Math.max(6,sz*.49)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#365936';if(sz>7)ctx.fillText(m+'m',a[0],a[1]+sz*.18);
+  }
+}
+function drawGoalSide(){
+  var t=goalX();if(!t)return;
+  var x=SXf(t),a=SXf(t+1),b=SXf(t-1),g=H*.84;
+  if(b<0||a>W)return;
+  ctx.fillStyle='rgba(255,184,44,.53)';ctx.fillRect(a,g-2,b-a,20);
+  ctx.strokeStyle='#fff3b5';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,g-24);ctx.lineTo(x,g+20);ctx.stroke();
+  ctx.fillStyle='#c16a00';ctx.fillRect(x-25,g-44,50,20);ctx.fillStyle='white';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(t+'m',x,g-29);
+}
+function drawGoal3(){
+  var t=goalX();if(!t)return;
+  poly3([[t-1,.012,-1.25],[t+1,.012,-1.25],[t+1,.012,1.25],[t-1,.012,1.25]],'rgba(255,182,34,.66)','#fff4ba',2);
+  line3([t,.018,-1.25],[t,.018,1.25],'#fff',3);
+  for(var side=-1;side<=1;side+=2){line3([t,0,side*1.25],[t,.65,side*1.25],'#fff5c8',3);poly3([[t,.65,side*1.25],[t,.45,side*1.25],[t,.55,side*.75]],'#f2a12b');}
+  var p=project([t,.8,0]);if(p&&p[0]>0&&p[0]<W&&p[1]>0&&p[1]<H){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#bd6900';ctx.fillRect(p[0]-26,p[1]-15,52,20);ctx.fillStyle='#fff';ctx.fillText(t+'m',p[0],p[1]);}
 }
 function planeWorld(s,body,sp,y,z){
   var a=(body.xcg-sp)*VS,b=y*VS,th=s[4];return [s[0]+a*Math.cos(th)-b*Math.sin(th),s[1]+a*Math.sin(th)+b*Math.cos(th)+.028*(VS-1),z*VS];
@@ -910,15 +1042,16 @@ function drawImmersive(){
     var mid=H*.5;ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(W*.5-13,mid);ctx.lineTo(W*.5-4,mid);ctx.moveTo(W*.5+4,mid);ctx.lineTo(W*.5+13,mid);ctx.stroke();
   }
   for(var i=0;i<particles.length;i++){var q=particles[i],v=project([q.x,q.y,(hash(i+21)-.5)*.37]);if(v)ellipse(v[0],v[1],clamp(q.r*cp.f/v[2],1,9),clamp(q.r*cp.f/v[2],1,9),'rgba(218,207,160,'+clamp(q.life/.6,0,.6)+')');}
-  if(state==='flying'&&!flight.sim.landed)speedStreaks(Math.hypot(s[2],s[3]),true);
+  if(visualFlying()&&!flight.sim.landed)speedStreaks(Math.hypot(s[2],s[3]),true);
 }
 // 視点と没入操作。構え中は従来の横視点を使う。
 var lastViewUI='';
 function updateViewUI(){
   var statusKey=state+'|'+viewMode;if(statusKey===lastViewUI)return;lastViewUI=statusKey;
   document.querySelectorAll('[data-view]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.view===viewMode));});
-  var active=flight&&state==='flying'&&viewMode!=='side';
-  $('#viewStatus').textContent=active?(viewMode==='chase'?'追尾視点':'機首視点'):(state==='flying'?'観測視点':state==='landed'?'飛行結果・観測視点':'投射準備・横から投げる');
+  var active=flight&&visualFlying()&&viewMode!=='side';
+  $('#viewStatus').textContent=(state==='replay'?'リプレイ・':'')+(active?(viewMode==='chase'?'追尾視点':'機首視点'):(visualFlying()?'観測視点':state==='landed'?'飛行結果・観測視点':'投射準備・横から投げる'));
+  refreshScenario();
   $('#viewStatus').classList.toggle('live',!!active);
 }
 function selectView(v){viewMode=v;cinematic.blend=0;updateViewUI();}
@@ -943,8 +1076,8 @@ window.addEventListener('keydown',function(e){
 
 function render(now){
   ctx.clearRect(0,0,W,H);
-  if(flight&&state==='flying'&&viewMode!=='side'){drawImmersive();return;}
-  drawBg();drawGhost();drawTrail();
+  if(flight&&visualFlying()&&viewMode!=='side'){drawImmersive();return;}
+  drawBg();drawGoalSide();drawGhost();drawTrail();
   var body,pp,x,y,th;
   if(flight){var s=flight.sim.s;x=s[0];y=s[1];th=s[4];body=flight.sim.body;pp=flight.sim.p;}
   else{body=makeBody(params);pp=params;x=hand.x;y=hand.y;th=((hand.valid?hand.angle:0)+params.stance)*D2R;}
@@ -955,7 +1088,7 @@ function render(now){
   /* 粒子 */
   for(var i=0;i<particles.length;i++){var q=particles[i];ctx.fillStyle='rgba(160,130,90,'+clamp(q.life/0.6,0,1)*0.6+')';ctx.beginPath();ctx.arc(SXf(q.x),SYf(q.y),Math.max(1.5,q.r*cam.scale),0,6.283);ctx.fill();}
   /* 速度連動の気流演出 */
-  if(flight&&state==='flying'&&!flight.sim.landed){speedStreaks(Math.hypot(flight.sim.s[2],flight.sim.s[3]),false);}
+  if(flight&&visualFlying()&&!flight.sim.landed){speedStreaks(Math.hypot(flight.sim.s[2],flight.sim.s[3]),false);}
   /* 投げ操作のゲージ */
   if(state==='holding'){
     var P=[SXf(hand.x),SYf(hand.y)];
@@ -1008,19 +1141,19 @@ function update(dtw,now){
     var dt=1/cfg.hz,n=0;
     while(flight.acc>=dt&&n<400&&!flight.sim.done){
       var was=flight.sim.landed;
-      stepSim(flight.sim,dt);flight.acc-=dt;n++;
+      stepSim(flight.sim,dt);flight.acc-=dt;n++;flight.elapsed+=dt;sampleFlight(false);
       if(flight.sim.tAir-lastTrailT>=0.03&&!flight.sim.landed){lastTrailT=flight.sim.tAir;trail.push([flight.sim.s[0],flight.sim.s[1],Math.hypot(flight.sim.s[2],flight.sim.s[3]),flight.sim.s[4]]);if(trail.length>2500)trail.shift();}
       if(!was&&flight.sim.landed){onLand();}
       while(flight.evIdx<flight.sim.events.length){var e=flight.sim.events[flight.evIdx++];showToast(e.text);}
     }
-    if(flight.sim.done){finishFlight();}
-  }
+    if(flight.sim.done){sampleFlight(true);finishFlight();}
+  }else if(state==='replay'&&replay){advanceReplay(dtw);}
   visualDt=dtw;effectTime+=dtw*(flight?Math.hypot(flight.sim.s[2],flight.sim.s[3]):0);
   updateViewUI();
   /* カメラ */
   var tx=0;
-  if(flight)tx=flight.sim.s[0]+(state==='flying'?clamp(flight.sim.s[2]*.10,0,1.1):0);
-  var k=1-Math.exp(-dtw*(state==='flying'?8:5));
+  if(flight)tx=flight.sim.s[0]+(visualFlying()?clamp(flight.sim.s[2]*.10,0,1.1):0);
+  var k=1-Math.exp(-dtw*(visualFlying()?8:5));
   cam.x+=(tx-cam.x)*k;
   cam.scale+=(targetScale()-cam.scale)*(1-Math.exp(-dtw*3));
   /* 粒子 */
@@ -1063,10 +1196,16 @@ function finishFlight(){
   var sim=flight.sim;state='landed';
   var sm=summary(sim);
   if(sm.bad){setHint('計算エラーのため中断しました。もう一回投げてください',true);return;}
+  lastCapture={samples:flight.capture};
+  var target=flight.target, touch=sim.landX, error=target&&Number.isFinite(touch)?Math.abs(touch-target):null;
   var prevBestD=records.reduce(function(m,r){return Math.max(m,r.dist);},-1e9);
   var rec={id:Date.now()+'_'+Math.floor(Math.random()*1000),ts:Date.now(),dist:+sm.dist.toFixed(2),time:+sm.time.toFixed(2),maxAlt:+sm.maxAlt.toFixed(2),
     vmax:+sm.vmax.toFixed(1),landV:+sm.landV.toFixed(1),thrV:+sm.thrV.toFixed(1),thrA:+sm.thrA.toFixed(0),
     wMass:sim.p.wMass,wPos:sim.p.wPos,tailTwist:sim.p.tailTwist,wingTwist:sim.p.wingTwist,handH:sim.p.handH,stance:sim.p.stance,easy:sim.p.easy,pv:PHYS_VER,ge:cfg.geOn?1:0,geT:+sm.geT.toFixed(2),ev:sm.events};
+  rec.stage=flight.stage;rec.target=target;rec.touchdown=Number.isFinite(touch)?+touch.toFixed(3):null;rec.targetError=error===null?null:+error.toFixed(3);
+  var bestError=target?records.reduce(function(m,r){return r.target===target&&Number.isFinite(r.targetError)?Math.min(m,r.targetError):m;},Infinity):Infinity;
+  var goal=$('#challengeResult');goal.hidden=!target;goal.classList.toggle('hit',error!==null&&error<=1);
+  goal.textContent=target&&error!==null?(error<=1?'目標達成！ ':'目標までの誤差 ')+(error<=1?'誤差 ':'')+error.toFixed(2)+'m（最初の接地 '+touch.toFixed(2)+'m）'+(error<bestError?'　自己ベスト！':'　ベスト '+bestError.toFixed(2)+'m'):'接地点を計測できませんでした';
   records.push(rec);if(records.length>200)records=records.slice(-200);
   saveRecs(records);lastRecord=rec;
   ghost=trail.map(function(p){return [p[0],p[1]];});
@@ -1080,7 +1219,8 @@ function finishFlight(){
   renderRecords();
 }
 function resetToReady(){
-  state='ready';flight=null;trail=[];particles=[];resultAnim=null;cinematic.blend=0;cam.x=0;cam.scale=readyScale();
+  replay=null;lastCapture=null;$('#replayControls').hidden=true;$('#challengeResult').hidden=true;
+  state='ready';flight=null;trail=[];particles=[];resultAnim=null;cinematic.blend=0;cam.x=0;cam.scale=readyScale();refreshScenario();
   $('#result').hidden=true;$('#toast').classList.remove('show');
   hand.x=0;hand.y=params.handH;hand.valid=false;hand.speed=0;hand.samples=[];
   setHint('画面を押して、右→左へ勢いよくドラッグ。離した瞬間に飛びます');
@@ -1093,13 +1233,14 @@ function release(now){
     setHint('勢いが足りません。左へ勢いよく引いて、離してみてね',true);return;
   }
   var spd=clamp(hand.speed,2,15),ang=hand.angle;
-  flight={sim:newSim(params,hand.x,hand.y,spd,ang),acc:0,evIdx:0};
+  flight={sim:newSim(params,hand.x,hand.y,spd,ang),acc:0,evIdx:0,stage:stageChoice,target:challengeTarget,elapsed:0,capture:[]};sampleFlight(true);
   trail=[];lastTrailT=-1;slow.t=0;state='flying';cinematic.blend=0;effectTime=0;
   setHint('');Snd.whoosh(spd);
 }
 /* ===== 入力 ===== */
 function ptr(e){var r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
 cv.addEventListener('pointerdown',function(e){
+  if(state==='replay')return;
   if(e.pointerType==='mouse'&&e.button!==0)return;
   Snd.init();
   if(state!=='ready')resetToReady();
@@ -1218,8 +1359,8 @@ function renderRecords(){
   var bt=records.reduce(function(m,r){return r.time>m.time?r:m;},{time:-1e9});
   $('#bests').innerHTML=records.length?'<div>ベスト飛距離 <b>'+bd.dist.toFixed(2)+' m</b></div><div>ベスト滞空時間 <b>'+bt.time.toFixed(2)+' s</b></div><div>記録数 <b>'+records.length+'</b></div>'+(lastRecord?'<div>今回 <b>'+lastRecord.dist.toFixed(2)+' m</b> / '+lastRecord.time.toFixed(2)+' s</div>':''):'<div>まだ記録がありません。投げてみよう！</div>';
   function cond(r){return r.wMass.toFixed(1)+'g@'+r.wPos+'mm';}
-  var head='<tr><th>日時</th><th>距離</th><th>滞空</th><th>重り</th><th>尾翼</th><th>主翼</th></tr>';
-  function row(r,i){return '<tr class="hist" data-id="'+r.id+'" title="押すと条件を復元"><td>'+(i!=null?i+'. ':'')+fmtDate(r.ts)+'</td><td>'+r.dist.toFixed(2)+'m</td><td>'+r.time.toFixed(2)+'s</td><td>'+cond(r)+'</td><td>'+r.tailTwist+'°</td><td>'+r.wingTwist+'°</td></tr>';}
+  var head='<tr><th>日時</th><th>距離</th><th>滞空</th><th>重り</th><th>尾翼</th><th>主翼</th><th>着地目標 / 誤差</th></tr>';
+  function row(r,i){return '<tr class="hist" data-id="'+r.id+'" title="押すと条件を復元"><td>'+(i!=null?i+'. ':'')+fmtDate(r.ts)+'</td><td>'+r.dist.toFixed(2)+'m</td><td>'+r.time.toFixed(2)+'s</td><td>'+cond(r)+'</td><td>'+r.tailTwist+'°</td><td>'+r.wingTwist+'°</td><td>'+(r.target&&Number.isFinite(r.targetError)?r.target+'m / '+r.targetError.toFixed(2)+'m':'—')+'</td></tr>';}
   var top=records.slice().sort(function(a,b){return b.dist-a.dist;}).slice(0,5);
   $('#tblTop').innerHTML=head+top.map(function(r,i){return row(r,i+1);}).join('');
   var hist=records.slice(-20).reverse();
@@ -1233,16 +1374,16 @@ function onRowClick(e){
   if(oldEasy){params.easy=DEF_P.easy;}
   var geWas=(r.ge!=null)?!!r.ge:false,geChg=(!!cfg.geOn!==geWas);
   cfg.geOn=geWas?1:0;$('#chkGE').checked=geWas;
-  syncUI(null);if(state==='ready')hand.y=params.handH;
+  syncUI(null);if(state==='ready'){hand.y=params.handH;stageChoice=['field','river','gym','coast'].includes(r.stage)?r.stage:'field';challengeTarget=[10,20,30].includes(r.target)?r.target:0;$('#stageChoice').value=stageChoice;$('#challengeChoice').value=String(challengeTarget);refreshScenario();}
   setHint(oldEasy?'条件を復元しました（旧版の記録のため、飛びやすさ補正は既定値にしました）':(geChg?'条件を復元しました（この記録は地面効果'+(geWas?'あり':'なし')+'のため、地面効果を'+(geWas?'ON':'OFF')+'にしました）':'この記録の条件を調整パネルに復元しました'));
 }
 $('#tblTop').addEventListener('click',onRowClick);$('#tblHist').addEventListener('click',onRowClick);
 $('#btnClear').addEventListener('click',function(){if(window.confirm('記録をすべて消去します。よろしいですか？')){records=[];lastRecord=null;saveRecs(records);renderRecords();}});
 $('#btnCsv').addEventListener('click',function(){
-  var h=['日時','飛距離(m)','滞空時間(s)','最高高度(m)','最高速度(m/s)','着地速度(m/s)','投射速度(m/s)','投射角(deg)','重り重さ(g)','重り位置(mm)','尾翼ひねり(deg)','主翼ひねり(deg)','持ち手高さ(m)','構え角(deg)','飛びやすさ補正','コメント','地面効果(0/1)','地面効果の時間(s)','モデル版'];
+  var h=['日時','飛距離(m)','滞空時間(s)','最高高度(m)','最高速度(m/s)','着地速度(m/s)','投射速度(m/s)','投射角(deg)','重り重さ(g)','重り位置(mm)','尾翼ひねり(deg)','主翼ひねり(deg)','持ち手高さ(m)','構え角(deg)','飛びやすさ補正','コメント','地面効果(0/1)','地面効果の時間(s)','モデル版','風景','目標(m)','最初の接地(m)','目標誤差(m)'];
   var lines=[h.join(',')];
   records.forEach(function(r){var d=new Date(r.ts);var ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
-    lines.push([ds,r.dist,r.time,r.maxAlt,r.vmax,r.landV,r.thrV,r.thrA,r.wMass,r.wPos,r.tailTwist,r.wingTwist,r.handH,r.stance,r.easy,'"'+(r.ev||[]).join('/')+'"',(r.ge||0),(r.geT||0),(r.pv||1)].join(','));});
+    lines.push([ds,r.dist,r.time,r.maxAlt,r.vmax,r.landV,r.thrV,r.thrA,r.wMass,r.wPos,r.tailTwist,r.wingTwist,r.handH,r.stance,r.easy,'"'+(r.ev||[]).join('/')+'"',(r.ge||0),(r.geT||0),(r.pv||1),(r.stage||'field'),(r.target||''),(r.touchdown??''),(r.targetError??'')].join(','));});
   var blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);var d=new Date();
   a.download='紙飛行機記録_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.csv';
@@ -1468,7 +1609,7 @@ function buildModel(){
   h+='<h4 class="mh">7. できること・できないこと</h4>'+
    '<div class="acard ok"><h4>できる</h4><div>重心・重り・ひねり・投げ方を変えたときの、飛び方が<b>変わる向きと大きさの目安</b>を体感すること。同じ条件なら同じ結果になります（固定時間刻み）。</div></div>'+
    '<div class="acard warn"><h4>保証しない</h4><div>飛距離・滞空時間の<b>絶対値</b>や、特定の実機との一致。実機との照合は行っていません。</div></div>'+
-   '<div class="acard info"><h4>扱わない</h4><div>左右の運動（ロール・旋回）、紙の変形、風・乱れ、低レイノルズ数に特有の流れ、床に着いてからの跳ね返り。縦面（上下方向）だけの簡易モデルです。</div></div>';
+   '<div class="acard info"><h4>扱わない</h4><div>左右の運動（ロール・旋回）、紙の変形、風・乱れ、低レイノルズ数に特有の流れ、床に着いてからの跳ね返り。縦面（上下方向）だけの簡易モデルです。風景の切替は視覚演出で、壁や水面との衝突・風は計算しません。</div></div>';
 
   h+='<h4 class="mh">8. 参考文献<small>書誌情報は 2026-12-25 に実在を確認</small></h4><ol class="reflist" style="list-style:none">';
   for(i=0;i<MREF.length;i++){h+='<li id="mref'+(i+1)+'"><b>['+(i+1)+']</b> '+MREF[i].html+' <a class="ext" href="'+MREF[i].url+'" target="_blank" rel="noopener noreferrer">'+MREF[i].url+'</a></li>';}
@@ -1517,7 +1658,7 @@ $('#adv').addEventListener('click',function(e){
 
 /* ===== 起動 ===== */
 window.PaperSim={runFlight:runFlight,DEF_P:DEF_P,DEF_CFG:DEF_CFG,getCfg:function(){return cfg;},setCfg:function(o){Object.assign(cfg,o);},makeBody:makeBody,staticMargin:staticMargin,A:A,
-  getState:function(){return state;},getParams:function(){return params;},getRecords:function(){return records;},getHand:function(){return hand;},getCam:function(){return cam;},getView:function(){return viewMode;},geFactors:geFactors,getGliderProfile:function(p){return gliderProfile(p||params);},getGliderFaces:function(p){return gliderFaces(gliderProfile(p||params));},isStorageOK:function(){return storageOK;},PRESETS:PRESETS};
+  getScenario:function(){return {stage:scenery(),target:goalX()};},getState:function(){return state;},getParams:function(){return params;},getRecords:function(){return records;},getHand:function(){return hand;},getCam:function(){return cam;},getView:function(){return viewMode;},geFactors:geFactors,getGliderProfile:function(p){return gliderProfile(p||params);},getGliderFaces:function(p){return gliderFaces(gliderProfile(p||params));},isStorageOK:function(){return storageOK;},PRESETS:PRESETS};
 resize();syncUI(null);resetToReady();renderRecords();
 requestAnimationFrame(frame);
 })();
