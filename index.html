@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>紙飛行機シミュレーター v3.5 | Sky Flight</title>
+<style>
+:root{--navy:#1a3a6e;--navy2:#2a5298;--light:#e8eef7;--line:#cfd9ea;--ok:#27632a;--warn:#a86a00;--bad:#c0392b;--link:#1a54a8;--orange:#e07a1f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{font-family:"BIZ UDPGothic","BIZ UDゴシック","Meiryo","Yu Gothic UI","Noto Sans CJK JP",sans-serif;background:#f3f6fb;color:#1b2430;font-size:14px;line-height:1.5}
+header.top{background:var(--navy);color:#fff;padding:10px 16px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+header.top h1{margin:0;font-size:18px;letter-spacing:.02em}
+header.top p{margin:0;font-size:12px;opacity:.85}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;padding:12px;max-width:1280px;margin:0 auto}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr);padding:8px}}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:14px;color:var(--navy);border-left:4px solid var(--navy);padding-left:8px}
+.stage-wrap{position:relative;width:100%;aspect-ratio:16/9;min-height:260px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#dfe8f5;user-select:none;-webkit-user-select:none}
+@media(max-width:600px){.stage-wrap{aspect-ratio:4/3;min-height:240px}.result{top:4px;padding:4px 8px}.result .big{font-size:26px}.result .rank{font-size:14px}.mini{font-size:10px}.result button{padding:2px 10px}.chips{margin:2px 0}.toast{font-size:22px}}
+#stage{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#stage.holding{cursor:grabbing}
+.hud{position:absolute;right:8px;top:8px;display:grid;grid-template-columns:repeat(4,auto);gap:6px;pointer-events:none}
+@media(max-width:600px){.hud{grid-template-columns:repeat(2,auto)}}
+.hud div{background:rgba(26,58,110,.88);color:#fff;border-radius:6px;padding:3px 8px;min-width:70px;text-align:right}
+.hud small{display:block;font-size:10px;opacity:.8;text-align:left}
+.hud b{font-size:16px;font-variant-numeric:tabular-nums}
+.hint{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:13px;color:var(--navy);pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.hint.warn{color:var(--bad);border-color:var(--bad)}
+.toast{position:absolute;left:50%;top:34%;transform:translate(-50%,0);font-size:26px;font-weight:bold;color:var(--orange);text-shadow:0 2px 0 #fff,0 0 8px #fff;pointer-events:none;opacity:0;white-space:nowrap}
+.toast.show{animation:pop 1.3s ease-out}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}70%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-22px) scale(1)}}
+.result{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(94%,380px);background:rgba(255,255,255,.95);border:2px solid var(--navy);border-radius:10px;padding:8px 12px;text-align:center;box-shadow:0 4px 14px rgba(26,58,110,.25)}
+.result .big{font-size:34px;font-weight:bold;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.15}
+.result .rank{font-size:16px;color:var(--orange);font-weight:bold}
+.result .newbest{display:inline-block;background:var(--orange);color:#fff;border-radius:4px;padding:0 8px;font-size:12px;margin-left:6px}
+.chips{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:4px 0}
+.chip{background:var(--light);color:var(--navy);border-radius:999px;padding:0 8px;font-size:12px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 6px;font-size:11px;color:#40505f;margin-top:4px}
+.mini b{color:#1b2430}
+button{font-family:inherit;font-size:13px;border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover{background:var(--light)}
+button.primary{background:var(--navy);color:#fff}
+button.primary:hover{background:var(--navy2)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7fb0ff;outline-offset:1px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;align-items:center}
+.toolbar label{font-size:13px;display:flex;align-items:center;gap:4px;cursor:pointer}
+.ctrl{margin:8px 0}
+.ctrl .lab{display:flex;justify-content:space-between;font-size:13px;font-weight:bold;color:var(--navy)}
+.ctrl .row{display:flex;align-items:center;gap:6px}
+.ctrl input[type=range]{flex:1;min-width:0;accent-color:var(--navy)}
+.ctrl input[type=number]{width:72px;padding:2px 4px;border:1px solid var(--line);border-radius:4px;font-family:inherit;font-size:13px;text-align:right}
+.ctrl .unit{width:22px;font-size:12px;color:#506070}
+.ctrl .note{font-size:11px;color:#60707f}
+.status{display:grid;grid-template-columns:1fr;gap:2px;font-size:13px;margin:6px 0}
+.badge{display:inline-block;border-radius:999px;padding:0 10px;font-weight:bold;color:#fff;font-size:12px}
+.badge.ok{background:var(--ok)}.badge.mid{background:var(--warn)}.badge.bad{background:var(--bad)}
+svg#section{width:100%;height:auto;background:#f8fbff;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:ew-resize;display:block}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border-bottom:1px solid var(--line);padding:3px 5px;text-align:right;white-space:nowrap}
+th{background:var(--light);color:var(--navy);position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}
+tr.hist{cursor:pointer}
+tr.hist:hover{background:#f0f6ff}
+.scroll{overflow:auto;max-height:330px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+.bests{display:flex;gap:10px;flex-wrap:wrap}
+.bests div{background:var(--light);border-radius:6px;padding:4px 12px}
+.bests b{font-size:18px;color:var(--navy)}
+.warnbox{background:#fff4e0;border:1px solid #e0b060;color:#7a4a00;border-radius:6px;padding:4px 10px;font-size:12px;margin-bottom:8px}
+.dev{position:fixed;right:8px;bottom:8px;width:min(340px,calc(100vw - 16px));max-height:70vh;overflow:auto;background:#fff;border:2px solid var(--navy);border-radius:8px;padding:8px 10px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.dev h3{margin:0 0 6px;font-size:13px;color:var(--navy)}
+.dev .g{display:grid;grid-template-columns:1fr 84px;gap:3px 6px;font-size:12px;align-items:center}
+.dev input{width:84px;padding:1px 4px;border:1px solid var(--line);border-radius:4px;text-align:right;font-family:inherit}
+.keys{font-size:12px;color:#506070}
+.adv-back{position:fixed;inset:0;background:rgba(16,32,64,.55);z-index:80;display:flex;align-items:center;justify-content:center;padding:10px}
+.adv{background:#fff;border-radius:10px;width:min(800px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.4);overflow:hidden}
+.adv-head{background:var(--navy);color:#fff;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.adv-head h3{margin:0;font-size:16px}
+.adv-head button{background:#fff}
+.tabs{display:flex;gap:4px;padding:8px 10px 0;border-bottom:2px solid var(--navy);flex-wrap:wrap}
+.tabs button{border-radius:6px 6px 0 0;border-bottom:none;padding:5px 10px}
+.tabs button[aria-selected=true]{background:var(--navy);color:#fff}
+.advmsg{min-height:0;font-size:12px;color:var(--ok);padding:0 14px}
+.advmsg:not(:empty){padding:4px 14px;background:#eef8ee}
+.adv-body{overflow:auto;padding:8px 14px 14px}
+.acard{border:1px solid var(--line);border-left-width:5px;border-radius:6px;padding:6px 10px;margin:8px 0;font-size:13px}
+.acard h4{margin:0 0 2px;font-size:14px}
+.acard.bad{border-left-color:var(--bad);background:#fff6f5}
+.acard.warn{border-left-color:#d49a1a;background:#fffaf0}
+.acard.ok{border-left-color:var(--ok);background:#f4fbf4}
+.acard.info{border-left-color:var(--navy2);background:#f5f8fd}
+.fixrow{margin-top:6px}
+button.sm{padding:1px 8px;font-size:12px;margin:2px 4px 2px 0}
+.meter{position:relative;height:14px;border-radius:7px;border:1px solid var(--line);margin:14px 0 2px}
+.meter i{position:absolute;top:-5px;width:4px;height:22px;background:var(--navy);border-radius:2px;transform:translateX(-2px)}
+.meterlab{display:flex;font-size:10px;color:#506070}
+.meterlab span{overflow:hidden;white-space:nowrap;text-align:center}
+.sumline{font-size:12px;color:#40505f;background:var(--light);border-radius:6px;padding:4px 10px}
+.sumline b{color:var(--navy)}
+.adv-body details{border:1px solid var(--line);border-radius:6px;margin:6px 0;padding:2px 10px}
+.adv-body summary{cursor:pointer;font-weight:bold;color:var(--navy);padding:4px 0}
+.adv-body details p,.adv-body details ul{margin:4px 0 8px;font-size:13px}
+.adv-body details ul{padding-left:20px}
+.disc{font-size:11px;color:#60707f;margin-top:10px}
+.adv-body table td,.adv-body table th{white-space:normal}
+@media(max-width:600px){.adv-back{padding:0;align-items:stretch}.adv{max-height:100vh;border-radius:0}.tabs button{padding:5px 7px;font-size:12px}}
+.mtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 6px}
+.mtag{background:var(--navy);color:#fff;border-radius:4px;padding:0 8px;font-size:11px;letter-spacing:.08em;font-weight:bold}
+.mchip{background:var(--light);color:var(--navy);border-radius:999px;padding:0 10px;font-size:12px}
+.mh{margin:14px 0 4px;font-size:14px;color:var(--navy);border-bottom:2px solid var(--navy);padding-bottom:2px}
+.mh small{font-weight:normal;color:#60707f;font-size:11px;margin-left:6px}
+.mflow{display:flex;gap:4px;align-items:stretch;margin:6px 0}
+.mbox{flex:1 1 0;min-width:0;border:1px solid var(--line);border-top:3px solid var(--navy2);border-radius:6px;padding:4px 7px;background:#f8fbff;font-size:12px}
+.mbox b{display:block;color:var(--navy);font-size:12px}
+.marr{align-self:center;color:var(--navy2);font-weight:bold}
+@media(max-width:600px){.mflow{flex-direction:column}.marr{transform:rotate(90deg)}}
+.eqs{background:#f8fbff;border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-family:"Cambria Math","Times New Roman","BIZ UDPMincho",serif;font-size:15px}
+.eqs .eq{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:4px 0;border-bottom:1px dotted var(--line)}
+.eqs .eq:last-child{border-bottom:none}
+.eqs .no{color:#7a8594;font-size:12px;min-width:24px;font-family:"BIZ UDPGothic",sans-serif}
+.eqs .cap{font-family:"BIZ UDPGothic",sans-serif;font-size:11px;color:#60707f;margin-left:auto}
+.eqs sub,.eqs sup{font-size:.7em}
+.mtbl{overflow-x:auto}
+.mtbl table{min-width:420px}
+.mtbl-s table{min-width:0}
+.mtbl-s th,.mtbl-s td{padding:3px 4px}
+.mtbl td,.mtbl th{vertical-align:top;text-align:left!important}
+.tg{display:inline-block;border-radius:4px;padding:0 6px;font-size:11px;font-weight:bold;color:#fff;white-space:nowrap}
+.tg.th{background:#27632a}.tg.ap{background:#2a5298}.tg.tu{background:#b07a00}.tg.no{background:#7a8594}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:4px 0}
+a.rf{color:#1a54a8;text-decoration:underline;font-size:11px;vertical-align:super;margin:0 1px;cursor:pointer}
+a.rf:hover{color:#0d3d75}
+.adv-body a.ext{color:#1a54a8;text-decoration:underline;word-break:break-all}
+.adv-body a.ext:hover{color:#0d3d75}
+.reflist{margin:4px 0;padding-left:0;list-style:none;font-size:12px}
+.reflist li{padding:4px 8px;border-radius:4px;margin:2px 0}
+.reflist li.hl,.mtbl tr.hl{background:#fff2c2;transition:background .3s}
+.chg{color:var(--bad);font-weight:bold;font-size:11px}
+@media print{@page{size:A4 portrait;margin:12mm}header.top{background:#fff;color:#000;border-bottom:2px solid var(--navy)}.dev,.toolbar,aside,.adv-back{display:none!important}.layout{display:block}.stage-wrap{display:none}}
+
+/* v3 飛行画面 */
+header.top{background:#133a57}
+.layout{max-width:1500px;grid-template-columns:minmax(0,1fr) 350px}
+.stage-wrap{background:#78c5ed;border:0;box-shadow:0 5px 20px #18365325;border-radius:14px;min-height:335px}
+.flight-controls{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none;z-index:5}
+.flight-controls button{pointer-events:auto;color:white;background:#143c58db;border:1px solid #ffffff45;font-size:12px;min-height:32px;padding:4px 12px;box-shadow:0 2px 7px #15354d33}
+.flight-controls button:hover{background:#235d80}
+.flight-controls button[aria-pressed=true]{background:#ecf8ff;color:#154463;border-color:#fff;font-weight:bold}
+.view-options,.flight-actions{display:flex;gap:3px}
+.view-options{padding:3px;border-radius:9px;background:#153e5a64}
+.view-options button{border-radius:6px;min-width:49px}
+.view-status{position:absolute;left:10px;top:58px;padding:3px 8px;background:#153c59cc;color:white;border-radius:6px;font-size:11px;pointer-events:none;z-index:2}
+.view-status.live{background:#1a6a75d9}
+.hud{top:56px;right:10px;gap:4px;z-index:2}
+.hud div{background:#173e59db;min-width:64px;padding:4px 8px;border:1px solid #ffffff30;backdrop-filter:blur(4px)}
+.hud b{font-size:15px}.hud small{font-size:10px}
+.result{top:94px;z-index:4;box-shadow:0 8px 32px #14324c66;max-height:calc(100% - 100px);overflow:auto}
+.hint{bottom:19%;background:#fffef0ec;box-shadow:0 2px 12px #14324c30}
+.toast{top:41%;z-index:3;font-size:25px}
+.stage-wrap:fullscreen,.stage-wrap.pseudo-full{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;max-height:none;min-height:0;box-shadow:none}
+.stage-wrap.pseudo-full{position:fixed;inset:0;z-index:70;height:100dvh}
+body.flight-full{overflow:hidden}
+.stage-wrap:fullscreen .flight-controls,.stage-wrap.pseudo-full .flight-controls{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage-wrap{min-height:315px;aspect-ratio:4/3}.flight-controls{top:6px;left:6px;right:6px}.flight-controls button{font-size:11px;padding:4px 7px;min-height:30px}.view-options button{min-width:38px}.view-options{padding:2px}.view-status{left:6px;top:47px;font-size:10px}.hud{top:68px;left:6px;right:6px;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.hud div{min-width:0;padding:2px 4px;font-size:10px}.hud b{font-size:13px}.hud small{font-size:9px}.result{top:75px;max-height:calc(100% - 82px)}.result .big{font-size:26px}.hint{font-size:11px;padding:3px 8px}}
+@media(max-width:360px){.flight-controls button{font-size:10px;padding:4px 5px}.view-options button{min-width:33px}.flight-actions{gap:2px}}
+@media(max-height:420px) and (orientation:landscape){.stage-wrap:fullscreen .result,.stage-wrap.pseudo-full .result{top:65px;max-height:calc(100% - 70px)}.stage-wrap:fullscreen .hud,.stage-wrap.pseudo-full .hud{top:50px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>✈ 紙飛行機シミュレーター v3.5</h1>
+  <p>A4紙の紙飛行機を投げよう。追尾・機首視点で滑空を楽しめます。</p>
+</header>
+
+<main class="layout">
+  <section>
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="stage" aria-label="飛行画面。右から左へドラッグして離すと投げられます"></canvas>
+      <div class="flight-controls" role="group" aria-label="飛行演出設定">
+        <div class="view-options" role="group" aria-label="飛行視点">
+          <button type="button" data-view="side" aria-pressed="false" title="観測視点（1）">観測</button>
+          <button type="button" data-view="chase" aria-pressed="true" title="追尾視点（2）">追尾</button>
+          <button type="button" data-view="nose" aria-pressed="false" title="機首視点（3）">機首</button>
+        </div>
+        <div class="flight-actions">
+          <button type="button" id="stageMute" aria-pressed="false" aria-label="効果音の切替">音 ON</button>
+          <button type="button" id="fxToggle" aria-pressed="true">気流 ON</button>
+          <button type="button" id="btnFull" aria-pressed="false" title="全画面（F）">全画面</button>
+        </div>
+      </div>
+      <div class="view-status" id="viewStatus">投射準備・横から投げる</div>
+      <div class="hud" id="hud" aria-live="off">
+        <div><small>速度</small><b id="hSpd">0.0</b> m/s</div>
+        <div><small>高度</small><b id="hAlt">0.00</b> m</div>
+        <div><small>飛距離</small><b id="hDst">0.00</b> m</div>
+        <div><small>滞空時間</small><b id="hTim">0.00</b> s</div>
+      </div>
+      <div class="hint" id="hint">画面を押して、右→左へ勢いよくドラッグ。離した瞬間に飛びます</div>
+      <div class="toast" id="toast" aria-live="polite"></div>
+      <div class="result" id="result" hidden aria-live="polite">
+        <div class="rank" id="rRank"></div>
+        <div class="big" id="rDist">0.00 m</div>
+        <div class="chips" id="rChips"></div>
+        <div class="mini" id="rMini"></div>
+        <div style="margin-top:6px"><button class="primary" id="btnAgain" type="button">もう一回（Space / R）</button> <button type="button" class="js-advice" data-tab="last">飛び方の解説</button></div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="btnMute" aria-pressed="false">🔊 効果音：ON</button>
+      <label><input type="checkbox" id="chkGhost" checked> 前回の軌跡を表示</label>
+        <label title="床すれすれで揚力が増え、抗力が減る効果"><input type="checkbox" id="chkGE" checked> 地面効果</label>
+      <button type="button" class="primary js-advice" data-tab="now">✈ 航空力学アドバイス</button>
+        <button type="button" id="btnModel">📖 モデルについて</button>
+        <button type="button" id="btnDev">⚙ 開発者パネル（D）</button>
+      <span class="keys">Space / R：もう一回　1 / 2 / 3：視点　F：全画面</span>
+    </div>
+
+    <div class="card" id="records">
+      <h2>記録</h2>
+      <div class="warnbox" id="storageWarn" hidden>保存できない環境です（ブラウザの設定で保存が無効）。この画面を閉じると記録は消えます。</div>
+      <div class="bests" id="bests"></div>
+      <div class="grid2" style="margin-top:10px">
+        <div>
+          <b style="color:var(--navy)">飛距離TOP5</b>
+          <div class="scroll"><table id="tblTop"></table></div>
+        </div>
+        <div>
+          <b style="color:var(--navy)">直近20件（行を押すと条件を復元）</b>
+          <div class="scroll"><table id="tblHist"></table></div>
+        </div>
+      </div>
+      <div class="toolbar" style="margin-bottom:0">
+        <button type="button" id="btnCsv">記録をCSVで書き出す</button>
+        <button type="button" id="btnClear">記録を全消去</button>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>機体の調整</h2>
+        <button type="button" class="js-advice" data-tab="now" style="width:100%;margin-bottom:8px">✈ この設定を診断・航空力学アドバイス</button>
+      <svg id="section" viewBox="0 0 320 100" role="img" aria-label="機体の断面図。重りをドラッグして位置を変えられます"></svg>
+      <div class="status" id="status"></div>
+      <div id="ctrls"></div>
+      <div class="presets">
+        <button type="button" data-preset="std">標準</button>
+        <button type="button" data-preset="dart">ダーツ型</button>
+        <button type="button" data-preset="float">滞空重視</button>
+        <button type="button" id="btnReset">初期値に戻す</button>
+      </div>
+      <p class="keys" style="margin:8px 0 0">※調整は次に投げるときから反映されます。断面図は左が機首、断面図の重りはドラッグできます。<br>機体外形：添付の紙製グライダーを参考にした表示モデル（飛行計算は従来の簡易モデル）。</p>
+    </div>
+  </aside>
+</main>
+
+<div class="adv-back" id="adv" hidden>
+  <div class="adv" role="dialog" aria-modal="true" aria-labelledby="advTitle">
+    <div class="adv-head"><h3 id="advTitle">✈ 航空力学アドバイス</h3><button type="button" id="advClose">✕ 閉じる（Esc）</button></div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="now">① いまの設定を診断</button>
+      <button type="button" role="tab" data-tab="last">② 前回の飛行</button>
+      <button type="button" role="tab" data-tab="know">③ 基礎知識</button>
+      <button type="button" role="tab" data-tab="fix">④ 困ったときは</button>
+      <button type="button" role="tab" data-tab="model">⑤ このモデルについて</button>
+    </div>
+    <div class="advmsg" id="advMsg" aria-live="polite"></div>
+    <div class="adv-body" id="advBody">
+      <div id="advp_now"></div>
+      <div id="advp_last" hidden></div>
+      <div id="advp_model" hidden></div>
+      <div id="advp_know" hidden>
+        <details open><summary>1. 重心と中立点（いちばん大事）</summary>
+          <p><b>中立点</b>は、機首の向きが変わったときの揚力の変化を、主翼と尾翼を合わせて「どこに働くとみなせるか」を表す点です。<b>重心が中立点より前</b>なら、機首が上がって迎角が増えるほど、尾翼側の力が機首を下げる向きに働き、元に戻ろうとします（<b>静安定</b>）。重心が後ろだと逆に、機首上げが加速して失速や宙返りになります。</p>
+          <ul><li>静安定余裕＝（中立点−重心）÷主翼の平均翼弦。このシミュレーターでは約6%以上を「安定」、0%未満を「不安定」と表示します。</li>
+          <li>前すぎる（頭が重い）と、復元力が強すぎて機首が下がりがちになり、ダイブして距離が伸びません。</li>
+          <li>重りは機首側に置くほど、少ない重さで重心を前へ動かせます。</li></ul></details>
+        <details><summary>2. 水平尾翼の後縁ひねり（エレベーター）</summary>
+          <p>後縁を<b>上げる（＋）</b>と、尾翼が下向きの力を生んで<b>機首が上がります</b>。下げる（−）と機首が下がります。紙の後縁を1〜2mm折り上げる程度でも効きます。</p>
+          <ul><li>機首上げ側に寄せるほど、釣り合う速度が下がり、ゆっくり飛びます。やりすぎると失速します。</li>
+          <li>機首下げ側に寄せるほど速く飛びますが、やりすぎるとダイブします。</li>
+          <li>調整は ±1°ずつ。尾翼は主翼より効きが強く、＋1°で、やさしい〜標準の投げは滞空が伸びます（標準の投げで約13m→約20m、飛びやすさ補正1.3のとき）。一方、強い投げは＋2°あたりから失速・ダイブが出ます。−10°では距離が大きく落ちます（約4m）。</li></ul></details>
+        <details><summary>3. 主翼の後縁ひねり</summary>
+          <p>後縁を<b>上げる（＋）</b>と、機首上げのモーメントが出て、揚力は少し減ります（リフレックス）。<b>下げる（−）</b>と揚力が増えて、機首が下がります（キャンバー）。</p>
+          <ul><li>尾翼より効き方は穏やかです。尾翼の微調整の前後で、補助的に使うと扱いやすいです。</li>
+          <li>＋2°あたりまでは滞空が伸びます（標準の投げで約13m→約20m）。＋4°前後から標準の投げでも失速が出て、強い投げは＋3°前後から落ちやすくなります。</li></ul></details>
+        <details><summary>4. 失速とは</summary>
+          <p>迎角（機首の向きと進行方向のずれ）が大きくなりすぎると（このモデルでは約14°）、翼の上面の流れがはがれて、揚力が急に減り、抗力が増えます。薄い紙の翼はすぐ真っ逆さまにはならず、機首を振りながら落ちるのが特徴です。</p>
+          <ul><li>主な原因：投げ上げすぎ、構え角が大きい、重心が後ろ、尾翼の上げすぎ。</li></ul></details>
+        <details><summary>5. 重さ（翼面荷重）</summary>
+          <p>翼面荷重＝総質量÷主翼面積です（画面の診断に g/m² で表示します）。</p>
+          <ul><li>重い：速く飛び、投げの勢いを保ちやすい反面、沈む速さも増えます。このモデルでは、重り2gの機体は、やさしい投げで約5m、強い投げで約16mと、投げ方に大きく左右されました。</li>
+          <li>軽い：ふわふわ長く滞空しますが、強く投げると失速しやすくなります。重り0.5gの機体は、やさしい投げで約19m（滞空7秒）、強い投げでは失速・ダイブして約6mでした。</li></ul></details>
+        <details><summary>6. 投げ方（速度・角度・構え角）</summary>
+          <p><b>迎角＝機首の向き−進行方向</b>です。投げ出しの瞬間は、構え角がそのまま迎角になります。基本は構え角0°です。</p>
+          <ul><li>速すぎる投げ：揚力が大きく、駆け上がってから失速しやすくなります（標準機体で10 m/s前後から失速が出て、15 m/sではダイブ）。</li>
+          <li>遅すぎる投げ：揚力が足りず沈みます（2 m/sで約4m、3 m/sでも約6m止まり）。</li>
+          <li>標準機体の目安：6〜8 m/s、投射角0〜10°前後で、失速せずに約13〜17m飛びました（飛びやすさ補正1.3のとき）。</li></ul></details>
+        <details><summary>7. 飛びやすさ補正とは</summary>
+          <p>実機の紙飛行機は、このモデルの素の計算より、空気抵抗が小さく飛びます。その差を埋める調整値です。主に<b>空気抵抗を減らし</b>、<b>揚力も少し</b>増やします。1.0が従来の基準で、既定は1.3です。</p>
+          <ul><li>1.0〜1.3：補正に比例して、なだらかに飛距離が伸びます（標準の投げで約10m→約13m）。</li>
+          <li>1.4以上は「ふわふわゾーン」です。ゆっくり長く滞空し、飛距離が大きく伸びます（標準の投げで約15〜25m）。その代わり、わずかな調整や投げ方の違いで、飛び方が大きく変わりやすくなります。</li>
+          <li>強い投げは、補正が大きいほど遠くへ飛びます（1.4以上で約26〜32m）。</li></ul></details>
+        <details><summary>8. 実際の紙飛行機に応用するとき</summary>
+          <ul><li>重りは小さなクリップ（約0.5〜1g）を機首側に付けると、重心を前へ動かせます。</li>
+          <li>後縁の調整は、紙を1〜2mm折り上げる／折り下げる程度から。左右は同じ量にそろえます。</li>
+          <li>このシミュレーターは縦方向（上下）だけの簡易モデルです。左右の傾きや旋回は扱っていません。</li></ul></details>
+        <details><summary>9. 地面効果（床すれすれで揚力が増える）</summary>
+          <p>翼が床や地面に近づくと、翼端の渦が小さくなり、<b>揚力が増えて、揚力に伴う抗力（誘導抗力）が減ります</b>。翼幅と同じ高さくらいから効き始め、低いほど強く効きます。着陸のときに機体がふわっと浮く現象の原因です。</p>
+          <ul><li>このシミュレーターには入っています。画面下の「地面効果」のチェックで、ON／OFFを切り替えられます（OFFはv3.4までと同じ計算です）。</li>
+          <li><b>ただし、飛距離にはほとんど影響しません。</b>標準・やさしい・強めの投げでは、ONとOFFの差は0.01 m未満です。係数を数倍に強めても、差は約0.1 m（1%未満）でした。</li>
+          <li>理由は、翼が床から約3〜7 cmの高さで接地して飛行が終わるため、効く領域にいる時間が、ほとんどの条件で0.1秒未満だからです。</li>
+          <li>実機で感じる「床すれすれの伸び」は、床の上を低く平らに飛び続ける場合のものと考えられます。このモデルは接地した時点で飛行が終わるため、それは再現しません。実機での効きの大きさは確認していません。</li>
+          <li>詳しい式と参考文献は、「⑤ このモデルについて」にあります。</li></ul></details>
+      </div>
+      <div id="advp_fix" hidden>
+        <div class="acard bad"><h4>投げた直後に機首が上がって、失速・宙返りする</h4>
+          <div>原因：重心が後ろ（余裕が小さい）／尾翼の上げすぎ／投射角や構え角が大きい。</div>
+          <div class="fixrow">試す： <button type="button" class="sm" data-rel='{"wPos":-10}'>重りを10mm前へ</button><button type="button" class="sm" data-rel='{"tailTwist":-1}'>尾翼 −1°</button><button type="button" class="sm" data-fix='{"stance":0}'>構え角を0°に</button> ／投射角は10°前後に</div></div>
+        <div class="acard warn"><h4>頭から突っ込む（ダイブ）</h4>
+          <div>原因：重心が前すぎ（頭が重い）／尾翼の下げすぎ／下向きに投げた。</div>
+          <div class="fixrow">試す： <button type="button" class="sm" data-rel='{"wPos":10}'>重りを10mm後ろへ</button><button type="button" class="sm" data-rel='{"tailTwist":1}'>尾翼 +1°</button><button type="button" class="sm" data-rel='{"wMass":-0.5}'>重りを0.5g軽く</button></div></div>
+        <div class="acard warn"><h4>上がって落ちてを繰り返す、波打つ飛び方</h4>
+          <div>原因：投げ速度が、機体の釣り合う速度とずれている（長周期の上下振動＝フゴイド）。</div>
+          <div class="fixrow">試す： 投げを6〜8 m/sにそろえる ／ <button type="button" class="sm" data-rel='{"tailTwist":-1}'>尾翼 −1°（強い投げ向き）</button><button type="button" class="sm" data-rel='{"tailTwist":1}'>尾翼 +1°（弱い投げ向き）</button></div></div>
+        <div class="acard info"><h4>すぐ落ちる、距離が出ない</h4>
+          <div>原因：投げが遅い（2〜3 m/sでは短い）／重りが重い／尾翼の下げすぎ。</div>
+          <div class="fixrow">試す： 投げを6 m/s以上に ／ <button type="button" class="sm" data-rel='{"wMass":-0.5}'>重りを0.5g軽く</button><button type="button" class="sm" data-rel='{"tailTwist":1}'>尾翼 +1°</button></div></div>
+        <div class="acard ok"><h4>もっと遠くへ飛ばしたい</h4>
+          <div>コツは、<b>投げの強さに合う設定にする</b>ことです。弱め〜標準の投げは、重心を少し後ろ寄り（余裕6〜8%ぎりぎり）にすると距離が伸びます（標準の投げで約13m→約21m。やりすぎると失速・ダイブするので注意）。強い投げは、尾翼を−1°にすると、失速せずに伸びます（約15m→約17m）。</div>
+          <div class="fixrow">試す： <button type="button" class="sm" data-rel='{"wPos":30}'>重りを30mm後ろへ（弱め〜標準の投げ向き）</button><button type="button" class="sm" data-rel='{"tailTwist":-1}'>尾翼 −1°（強い投げ向き）</button></div></div>
+      </div>
+      <p class="disc">※一般的な航空力学の考え方に基づく目安と、このシミュレーター内での計算結果です。実際の紙飛行機での結果は保証できません。</p>
+    </div>
+  </div>
+</div>
+
+<div class="dev" id="dev" hidden>
+  <h3>開発者パネル（係数）</h3>
+  <div class="g" id="devGrid"></div>
+  <div style="margin-top:8px;display:flex;gap:6px"><button type="button" id="devReset">初期値に戻す</button><button type="button" id="devClose">閉じる</button></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var D2R=Math.PI/180, G=9.8, RHO=1.2;
+function $(s){return document.querySelector(s);}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function lerp(a,b,t){return a+(b-a)*t;}
+
+/* ===== 機体諸元（m, kg）===== */
+var A={mBody:0.005,L:0.28,Sw:0.020,cw:0.11,St:0.004,ct:0.05,xw:0.11,xt:0.24,xBody:0.13,rg:0.07};
+var VS=1.5; /* 表示用の拡大率（見た目のみ。物理は実寸） */
+var HIT=[[0,0],[0.065,-0.028],[0.28,-0.004],[0.28,0]]; /* 床との接触判定点（機首からの距離, 上向き高さ）*/
+
+/* ===== 係数（開発者パネルで変更可）===== */
+var DEF_CFG={clAlpha:4.0,stallDeg:14,cd0:0.035,kInd:0.12,cmq:0.6,dwn:0.4,tau:0.5,flapCm:0.7,cm0w:-0.02,
+  tailIncDeg:-3,wingIncDeg:0,bodyCdA:0.0001,slideDec:10,hz:240,throwGain:1.0,stallM:20,mThresh:0.06,easyLift:0.3,easyDrag:1.5,geOn:1,geSpan:0.18,geLift:0.3};
+var PHYS_VER=3; /* 物理モデル版。v3.3で飛びやすさ補正の効き方を変更（2）、v3.5で地面効果を追加（3）。v3.2以前の記録は版なし */
+var cfg=Object.assign({},DEF_CFG);
+var DEF_P={wMass:1.0,wPos:20,tailTwist:0,wingTwist:0,handH:1.5,stance:0,easy:1.3};
+var params=Object.assign({},DEF_P);
+var PRESETS={
+  std:{wMass:1.0,wPos:20,tailTwist:0,wingTwist:0},
+  dart:{wMass:2.0,wPos:10,tailTwist:2,wingTwist:0},
+  float:{wMass:0.7,wPos:25,tailTwist:-1,wingTwist:1}
+};
+var RANK=[[15,'伝説級'],[10,'すごい！'],[5,'いい感じ！'],[-1e9,'ちょっと飛んだ']];
+function rankOf(d){for(var i=0;i<RANK.length;i++){if(d>=RANK[i][0])return RANK[i][1];}return RANK[RANK.length-1][1];}
+
+/* ===== 物理 ===== */
+function makeBody(p){
+  var mw=p.wMass*1e-3, xw=p.wPos*1e-3, mb=A.mBody, m=mb+mw;
+  var xcg=(mb*A.xBody+mw*xw)/m;
+  var I=mb*(A.rg*A.rg+Math.pow(A.xBody-xcg,2))+mw*Math.pow(xw-xcg,2)+1e-7;
+  return {m:m,xcg:xcg,I:I};
+}
+function staticMargin(body){
+  var kw=cfg.clAlpha*A.Sw, kt=cfg.clAlpha*A.St*(1-cfg.dwn);
+  var xnp=(kw*A.xw+kt*A.xt)/(kw+kt);
+  return {xnp:xnp,margin:(xnp-body.xcg)/A.cw};
+}
+/* 地面効果。h：翼の空力中心の床からの高さ。φ＝誘導抗力の比、lm＝揚力の増加倍率。1翼幅より高ければ影響なし */
+function geFactors(h){
+  if(!cfg.geOn)return {phi:1,lm:1};
+  var r=h/cfg.geSpan;
+  if(!(r<1))return {phi:1,lm:1};
+  if(r<0.02)r=0.02;
+  var u=16*r;u=u*u;
+  var phi=u/(1+u);
+  return {phi:phi,lm:1+cfg.geLift*(1-phi)};
+}
+function clcd(alpha,lk,phi,lm){
+  if(phi===undefined)phi=1;if(lm===undefined)lm=1;
+  var a0=cfg.stallDeg*D2R, M=cfg.stallM;
+  var e1=Math.exp(-M*(alpha-a0)), e2=Math.exp(M*(alpha+a0));
+  var sig=(1+e1+e2)/((1+e1)*(1+e2));
+  var clLin=cfg.clAlpha*alpha*lm, sa=Math.sin(alpha), ca=Math.cos(alpha);
+  var cl=(1-sig)*clLin+sig*2*sa*ca;
+  var cd=(1-sig)*(cfg.cd0+cfg.kInd*phi*clLin*clLin)+sig*(cfg.cd0+2*sa*sa);
+  return [cl*Math.pow(lk,cfg.easyLift),cd/Math.pow(lk,cfg.easyDrag)];
+}
+var _r={Fx:0,Fy:0,M:0,cl:0,alpha:0};
+function surf(vx,vy,q,c,sn,arm,aoff,S,ch,cmac,lk,eps,phi,lm){
+  var px=vx-q*arm*sn, py=vy+q*arm*c;
+  var V=Math.hypot(px,py);
+  if(V<0.02){return {Fx:0,Fy:0,M:0,cl:0,alpha:0};}
+  var u=px*c+py*sn, w=-px*sn+py*c;
+  var al=Math.atan2(-w,u)+aoff-eps;
+  var k=clcd(al,lk,phi,lm);
+  var qd=0.5*RHO*V*V*S, L=qd*k[0], D=qd*k[1];
+  var Fx=(-L*py-D*px)/V, Fy=(L*px-D*py)/V;
+  return {Fx:Fx,Fy:Fy,M:arm*(c*Fy-sn*Fx)+qd*ch*cmac,cl:k[0],alpha:al};
+}
+function deriv(s,b,p,d){
+  var vx=s[2],vy=s[3],th=s[4],q=s[5];
+  var c=Math.cos(th),sn=Math.sin(th), lk=p.easy;
+  var phW=p.wingTwist*D2R, phT=p.tailTwist*D2R;
+  var ge=geFactors(s[1]+(b.xcg-A.xw)*sn);
+  var w=surf(vx,vy,q,c,sn,b.xcg-A.xw,cfg.wingIncDeg*D2R-cfg.tau*phW,A.Sw,A.cw,cfg.cm0w+cfg.flapCm*phW,lk,0,ge.phi,ge.lm);
+  var eps=cfg.dwn*w.cl/cfg.clAlpha*ge.phi;
+  var t=surf(vx,vy,q,c,sn,b.xcg-A.xt,cfg.tailIncDeg*D2R-cfg.tau*phT,A.St,A.ct,0,lk,eps);
+  var V=Math.hypot(vx,vy), Fx=w.Fx+t.Fx, Fy=w.Fy+t.Fy-b.m*G, M=w.M+t.M;
+  if(V>0.02){var Db=0.5*RHO*V*V*cfg.bodyCdA/Math.pow(lk,cfg.easyDrag); Fx-=Db*vx/V; Fy-=Db*vy/V;}
+  M-=cfg.cmq*0.5*RHO*V*A.Sw*A.cw*A.cw*q+1e-7*q;
+  d[0]=vx;d[1]=vy;d[2]=Fx/b.m;d[3]=Fy/b.m;d[4]=q;d[5]=M/b.I;
+  deriv.alphaW=w.alpha;
+}
+var k1=[0,0,0,0,0,0],k2=[0,0,0,0,0,0],k3=[0,0,0,0,0,0],k4=[0,0,0,0,0,0],tmp=[0,0,0,0,0,0];
+function rk4(s,dt,b,p){
+  var i;
+  deriv(s,b,p,k1);
+  for(i=0;i<6;i++)tmp[i]=s[i]+0.5*dt*k1[i]; deriv(tmp,b,p,k2);
+  for(i=0;i<6;i++)tmp[i]=s[i]+0.5*dt*k2[i]; deriv(tmp,b,p,k3);
+  for(i=0;i<6;i++)tmp[i]=s[i]+dt*k3[i]; deriv(tmp,b,p,k4);
+  for(i=0;i<6;i++)s[i]+=dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]);
+}
+function lowestY(s,b){
+  var c=Math.cos(s[4]),sn=Math.sin(s[4]),m=1e9;
+  for(var i=0;i<HIT.length;i++){var a=b.xcg-HIT[i][0];var y=s[1]+a*sn+HIT[i][1]*c;if(y<m)m=y;}
+  return m;
+}
+function newSim(p,x0,y0,speed,angleDeg){
+  var b=makeBody(p), a=angleDeg*D2R;
+  return {p:Object.assign({},p),body:b,s:[x0,y0,speed*Math.cos(a),speed*Math.sin(a),a+p.stance*D2R,0],
+    t:0,phase:'air',tAir:0,slideT:0,maxAlt:y0,vmax:speed,landV:0,rot:0,stallT:0,diveT:0,flags:{},events:[],
+    landed:false,done:false,speed0:speed,angle0:angleDeg,geT:0,geAct:false};
+}
+function ev(sim,key,text){if(!sim.flags[key]){sim.flags[key]=1;sim.events.push({t:sim.tAir,text:text,key:key});}}
+function stepSim(sim,dt){
+  if(sim.done)return;
+  var s=sim.s,b=sim.body;
+  if(sim.phase==='air'){
+    rk4(s,dt,b,sim.p);
+    sim.t+=dt;sim.tAir+=dt;
+    if(!isFinite(s[0]+s[1]+s[2]+s[3]+s[4]+s[5])){sim.done=true;sim.bad=true;return;}
+    var sp=Math.hypot(s[2],s[3]);
+    var gf=geFactors(s[1]+(b.xcg-A.xw)*Math.sin(s[4]));
+    sim.geAct=gf.phi<0.97;if(sim.geAct)sim.geT+=dt;
+    if(s[1]>sim.maxAlt)sim.maxAlt=s[1];
+    if(sp>sim.vmax)sim.vmax=sp;
+    sim.rot+=s[5]*dt;
+    if(Math.abs(sim.rot)>=5.6){ev(sim,'loop','宙返り！');}
+    var gam=Math.atan2(s[3],s[2]);
+    if(gam<-50*D2R&&sp>5)sim.diveT+=dt;
+    if(sim.diveT>0.2)ev(sim,'dive','ダイブ！');
+    var c=Math.cos(s[4]),sn=Math.sin(s[4]);
+    var al=Math.atan2(-(-s[2]*sn+s[3]*c),s[2]*c+s[3]*sn);
+    if(Math.abs(al)>(cfg.stallDeg+3)*D2R&&sim.tAir>0.05)sim.stallT+=dt;
+    if(sim.stallT>0.15)ev(sim,'stall','失速！');
+    if(sim.tAir>4)ev(sim,'float','ふわふわ滞空');
+    if(lowestY(s,b)<=0||sim.tAir>60){
+      sim.phase='slide';sim.geAct=false;sim.landed=true;sim.landV=sp;sim.landT=sim.tAir;sim.landX=s[0];
+      s[2]*=0.7;s[3]=0;s[5]=0;
+    }
+  }else{
+    sim.slideT+=dt;
+    var v=s[2];
+    if(v>0)v=Math.max(0,v-cfg.slideDec*dt);else v=Math.min(0,v+cfg.slideDec*dt);
+    s[2]=v;s[3]=0;s[5]=0;
+    s[4]+=(0-s[4])*Math.min(1,dt*10);
+    s[0]+=v*dt;
+    s[1]-=lowestY(s,b);
+    if(Math.abs(v)<0.05||sim.slideT>1.5){sim.done=true;}
+  }
+}
+function summary(sim){
+  return {dist:sim.s[0],time:sim.landT!=null?sim.landT:sim.tAir,maxAlt:sim.maxAlt,vmax:sim.vmax,landV:sim.landV,
+    thrV:sim.speed0,thrA:sim.angle0,geT:sim.geT,events:sim.events.map(function(e){return e.text;}),bad:!!sim.bad};
+}
+/* ヘッドレス実行（テスト用）。時間刻みは固定 */
+function runFlight(p,speed,angle,opt){
+  opt=opt||{};
+  var sim=newSim(Object.assign({},DEF_P,p),0,(p&&p.handH)||DEF_P.handH,speed,angle);
+  var dt=1/cfg.hz,n=0,tr=[];
+  while(!sim.done&&n<cfg.hz*90){stepSim(sim,dt);n++;if(opt.trace&&n%12===0)tr.push([sim.s[0],sim.s[1],sim.s[4]/D2R]);}
+  var r=summary(sim);if(opt.trace)r.trace=tr;return r;
+}
+
+/* ===== 状態 ===== */
+var state='ready', flight=null, trail=[], ghost=[], particles=[], lastTrailT=0;
+var hand={x:0,y:1.5,samples:[],p0:null,pl0:null,cur:null,valid:false,speed:0,angle:0};
+var slow={t:99};
+var resultAnim=null, comments=[], lastRecord=null;
+
+/* ===== 保存 ===== */
+var KEY='paperplane_sim_v1_records', storageOK=true, memRecs=[];
+try{localStorage.setItem(KEY+'_t','1');localStorage.removeItem(KEY+'_t');}catch(e){storageOK=false;}
+function loadRecs(){if(!storageOK)return memRecs;try{var j=localStorage.getItem(KEY);return j?JSON.parse(j):[];}catch(e){storageOK=false;return memRecs;}}
+function saveRecs(r){memRecs=r;if(!storageOK)return;try{localStorage.setItem(KEY,JSON.stringify(r));}catch(e){storageOK=false;}}
+var records=loadRecs();
+
+/* ===== 音（WebAudio生成）===== */
+var Snd={ctx:null,master:null,windG:null,windF:null,noise:null,muted:false,
+  init:function(){
+    if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return;}
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+      var c=this.ctx=new AC();
+      this.master=c.createGain();this.master.gain.value=this.muted?0:0.22;this.master.connect(c.destination);
+      var len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);
+      for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+      this.noise=buf;
+      var src=c.createBufferSource();src.buffer=buf;src.loop=true;
+      var f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=600;f.Q.value=0.8;
+      var g=c.createGain();g.gain.value=0;
+      src.connect(f);f.connect(g);g.connect(this.master);src.start();
+      this.windF=f;this.windG=g;
+    }catch(e){this.ctx=null;}
+  },
+  whoosh:function(speed){
+    try{
+      var c=this.ctx;if(!c)return;
+      var src=c.createBufferSource();src.buffer=this.noise;
+      var f=c.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;
+      var g=c.createGain(),t=c.currentTime;
+      f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(2800,t+0.25);
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.5+speed*0.03,t+0.06);g.gain.exponentialRampToValueAtTime(0.0001,t+0.3);
+      src.connect(f);f.connect(g);g.connect(this.master);src.start(t);src.stop(t+0.35);
+    }catch(e){}
+  },
+  thump:function(v){
+    try{
+      var c=this.ctx;if(!c)return;
+      var o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
+      o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(50,t+0.15);
+      g.gain.setValueAtTime(clamp(v/8,0.15,1),t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);
+      o.connect(g);g.connect(this.master);o.start(t);o.stop(t+0.2);
+      var src=c.createBufferSource();src.buffer=this.noise;
+      var f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
+      var g2=c.createGain();g2.gain.setValueAtTime(0.4,t);g2.gain.exponentialRampToValueAtTime(0.0001,t+0.1);
+      src.connect(f);f.connect(g2);g2.connect(this.master);src.start(t);src.stop(t+0.12);
+    }catch(e){}
+  },
+  wind:function(v){
+    try{if(!this.windG)return;var t=this.ctx.currentTime;this.windG.gain.setTargetAtTime((v>0?clamp(v/13,0,1)*(viewMode==='nose'?0.68:viewMode==='chase'?0.54:0.35):0),t,0.08);this.windF.frequency.setTargetAtTime(360+v*(viewMode==='nose'?155:125),t,0.1);}catch(e){}
+  },
+  setMute:function(m){this.muted=m;try{if(this.master)this.master.gain.value=m?0:0.22;}catch(e){}}
+};
+
+/* ===== 画面 ===== */
+var cv=$('#stage'),ctx=cv.getContext('2d'),wrap=$('#stageWrap');
+var W=300,H=200,dpr=1;
+var cam={x:0,scale:170};
+function resize(){
+  var r=wrap.getBoundingClientRect();
+  W=Math.max(100,r.width);H=Math.max(100,r.height);
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  cam.scale=readyScale();
+}
+function readyScale(){return clamp((0.74*H)/(params.handH+0.45),50,200);}
+if(window.ResizeObserver){new ResizeObserver(resize).observe(wrap);}
+window.addEventListener('resize',resize);
+
+function SXf(x){return W*0.66-(x-cam.x)*cam.scale;}
+function SYf(y){return H*0.84-y*cam.scale;}
+
+/* ===== 写真・PAPAS-Tri組立図を参考にした表示専用機体 =====
+   5°/30°の二段上反角、細長い翼・湾曲した翼断面、三角断面の尾部。
+   型紙から読み取った比率を全長280mmの表示座標に当てはめた概略形状。
+   A.Sw等の既存の飛行力学パラメータを再同定したものではない。
+   観測・追尾・断面・翼端気流は共通形状を使う。 */
+function gliderProfile(p){
+  // 胴体の長手方向ステーション［機首からx, 上端y, 下端y, 上端の半幅］。
+  var stations=[
+    [0,-.006,-.008,.001],[.006,-.0048,-.014,.0038],
+    [.018,-.0036,-.022,.0052],[.034,-.0022,-.026,.006],
+    [.050,-.0013,-.028,.0058],[.065,-.0006,-.027,.0052],
+    [.085,0,-.021,.0044],[.101,.001,-.014,.0038],
+    [.128,0,-.010,.0032],[.148,-.003,-.009,.0026],
+    [.185,-.0035,-.0075,.0024],[.23,-.0035,-.0065,.0022],
+    [.276,-.0035,-.006,.0018],[.28,-.0045,-.0045,.0008]];
+  var body=stations.map(function(v){return [v[0],v[1]];}).concat(stations.slice().reverse().map(function(v){return [v[0],v[2]];}));
+  // 曲面は翼弦方向の5点で近似し、後端の調整は既存スライダーの角度を反映。
+  function chord(le,te,y,camber,twist){
+    var c=te-le,hinge=.75,angle=twist*D2R;
+    return [[le,y],[le+c*.18,y+camber*.90],[le+c*.38,y+camber],
+      [le+c*.59,y+camber*.55],[le+c*hinge,y+camber*.16],
+      [le+c*hinge+c*(1-hinge)*Math.cos(angle),y+camber*.16+c*(1-hinge)*Math.sin(angle)]];
+  }
+  var inner=.090,outer=.050,di1=5*D2R,di2=30*D2R,
+      zBreak=inner*Math.cos(di1),yBreak=inner*Math.sin(di1);
+  var mainSections=[
+    {z:0,y:0,le:.084,te:.134,cam:.0034},
+    {z:zBreak,y:yBreak,le:.084,te:.134,cam:.0028}
+  ];
+  // 翼端は型紙の後退した前縁と丸められた四隅を段階近似。
+  [[.50,.010,.0008],[.83,.016,.0017],[.94,.0195,.0030],[1,.023,.0074]].forEach(function(v){
+    mainSections.push({z:zBreak+outer*v[0]*Math.cos(di2),y:yBreak+outer*v[0]*Math.sin(di2),
+      le:.084+v[1],te:.134-v[2],cam:.0028*(1-v[0]*.72)});
+  });
+  mainSections.forEach(function(v){v.q=chord(v.le,v.te,v.y,v.cam,p.wingTwist);});
+  // 水平尾翼：細長い台形、外端を軽く折り上げた形状。
+  var tailSections=[
+    {z:0,y:.001,le:.235,te:.278},
+    {z:.043,y:.001,le:.249,te:.278},
+    {z:.054,y:.010,le:.262,te:.277},
+    {z:.057,y:.013,le:.266,te:.274}
+  ];
+  tailSections.forEach(function(v){v.q=chord(v.le,v.te,v.y,.00025,p.tailTwist);});
+  var last=mainSections[mainSections.length-1],tailLast=tailSections[tailSections.length-1];
+  var ws=p.wPos*.001,hw=.004+.002*p.wMass;
+  var wtY=-.005;for(var i=1;i<stations.length;i++)if(ws<=stations[i][0]){
+    var a=stations[i-1],b=stations[i],f=clamp((ws-a[0])/(b[0]-a[0]),0,1);wtY=(lerp(a[1],b[1],f)+lerp(a[2],b[2],f))*.5;break;}
+  return {body:body,stations:stations,
+    fin:[[.249,-.003],[.264,.034],[.268,.036],[.273,.003],[.28,-.003]],
+    main:mainSections[0].q,tail:tailSections[0].q,
+    mainSections:mainSections,tailSections:tailSections,
+    mainTip:last.q,mainSpan:last.z,tailTip:tailLast.q,tailSpan:tailLast.z,
+    weight:p.wMass>.01?[[Math.max(0,ws-hw),wtY-.0015],[Math.min(.28,ws+hw),wtY-.0015],[Math.min(.28,ws+hw),wtY+.0015],[Math.max(0,ws-hw),wtY+.0015]]:null};
+}
+function drawPlane(g,cgx,cgy,th,body,p,alpha){
+  var c=Math.cos(th),sn=Math.sin(th),s=cam.scale;
+  function P(sp,b){var a=(body.xcg-sp)*VS,bb=b*VS;return [SXf(cgx+a*c-bb*sn),SYf(cgy+0.028*(VS-1)+a*sn+bb*c)];}
+  var lw=Math.max(1.2,0.006*s);
+  g.save();g.globalAlpha=alpha==null?1:alpha;g.lineJoin='round';g.lineCap='round';
+  function poly(pts,fill,stroke){
+    g.beginPath();for(var i=0;i<pts.length;i++){var q=P(pts[i][0],pts[i][1]);if(i)g.lineTo(q[0],q[1]);else g.moveTo(q[0],q[1]);}
+    g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();}
+  }
+  var model=gliderProfile(p),faces=gliderFaces(model);
+  // 真横の投影（zは奥行き）。奥の翼から描画し、手前の翼で覆う。
+  faces.forEach(function(f){f.depth=f.p.reduce(function(a,q){return a+q[2];},0)/f.p.length;});
+  faces.sort(function(a,b){return a.depth-b.depth;});
+  faces.forEach(function(f){
+    var pts=f.p.map(function(q){return [q[0],q[1]];});
+    // ほぼ辺だけになる面は輪郭線が重なるので省く。
+    var area=0;for(var i=0;i<pts.length;i++){var q=pts[i],r=pts[(i+1)%pts.length];area+=q[0]*r[1]-r[0]*q[1];}
+    if(Math.abs(area)>1e-7)poly(pts,f.c,null);
+  });
+  poly(model.body,null,'#54718a');
+  poly(model.fin,null,'#54718a');
+  function line(pts,col,w){g.beginPath();for(var i=0;i<pts.length;i++){var q=P(pts[i][0],pts[i][1]);if(i)g.lineTo(q[0],q[1]);else g.moveTo(q[0],q[1]);}g.strokeStyle=col;g.lineWidth=w;g.stroke();}
+  line(model.main,'#2a5298',lw*1.35);
+  line(model.tail,'#e07a1f',lw*1.35);
+  if(model.weight)poly(model.weight,'#586b78','#31485c');
+  g.restore();
+}
+
+function drawBg(){sideLandscape();}
+function trailColor(v){return 'hsl('+Math.round(clamp(215-v*12,20,215))+',85%,50%)';}
+function drawTrail(){
+  if(trail.length>1){
+    ctx.lineWidth=3;ctx.lineCap='round';
+    for(var i=1;i<trail.length;i++){
+      var a=trail[i-1],b=trail[i];
+      ctx.strokeStyle=trailColor(b[2]);ctx.globalAlpha=0.35+0.55*i/trail.length;
+      ctx.beginPath();ctx.moveTo(SXf(a[0]),SYf(a[1]));ctx.lineTo(SXf(b[0]),SYf(b[1]));ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+}
+function drawGhost(){
+  if(!$('#chkGhost').checked||ghost.length<2)return;
+  ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(80,96,120,.6)';ctx.lineWidth=2;
+  ctx.beginPath();for(var i=0;i<ghost.length;i++){var X=SXf(ghost[i][0]),Y=SYf(ghost[i][1]);if(i)ctx.lineTo(X,Y);else ctx.moveTo(X,Y);}
+  ctx.stroke();ctx.restore();
+}
+/* ===== 飛翔演出 v3（描画専用。シミュレーションには干渉しない）===== */
+var viewMode='chase', fxOn=true, cinematic={pitch:0,yaw:0, fov:58, blend:0}, reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function hash(n){var x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+function gradient(y0,y1,colors){var g=ctx.createLinearGradient(0,y0,0,y1===y0?y1+1:y1);colors.forEach(function(v,i){g.addColorStop(i/(colors.length-1),v);});return g;}
+function shape(pts,fill,stroke,lw){
+  if(pts.length<2)return;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+  for(var i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}
+}
+function ellipse(x,y,rx,ry,fill){if(rx<=0||ry<=0)return;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();}
+function sky(horizon,shift,scale){
+  ctx.fillStyle=gradient(0,Math.max(H*.35,horizon),['#257dcc','#6fc4f2','#d7f2ff']);ctx.fillRect(0,0,W,H);
+  var sunX=W*.78+Math.sin(shift*.012)*W*.07,sunY=clamp(horizon-H*.52,20,H*.3);
+  var sun=ctx.createRadialGradient(sunX,sunY,4,sunX,sunY,H*.2);sun.addColorStop(0,'rgba(255,249,209,.94)');sun.addColorStop(.23,'rgba(255,250,213,.28)');sun.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=sun;ctx.fillRect(0,0,W,H);
+  // 雲の各層は世界移動量に対応した視差でスクロールする。
+  for(var layer=0;layer<2;layer++){
+    var period=W*(layer?1.6:1.15),sx=((shift*(layer?7:2.8))%period+period)%period;
+    for(var i=-2;i<4;i++){
+      var base=i*period+sx;
+      for(var k=0;k<3;k++){
+        var cx=base+period*(.15+k*.34),cy=horizon-H*(.27+hash(k+layer*13)*.38);
+        var r=H*(.034+hash(k+layer*32+2)*.04)*(layer?1.25:.85)*scale;
+        var cl=layer?'rgba(255,255,255,.90)':'rgba(251,253,255,.58)';
+        ellipse(cx-r*.8,cy+r*.23,r*1.45,r*.42,cl);ellipse(cx+r*.75,cy+r*.16,r*1.7,r*.48,cl);
+        ellipse(cx,cy-r*.12,r*.94,r*.76,cl);ellipse(cx+r*.72,cy-r*.06,r*.78,r*.58,cl);
+      }
+    }
+  }
+}
+function ridge(horizon,shift,amp,color,spacing,seed){
+  var off=((shift%spacing)+spacing)%spacing,idx=Math.floor(shift/spacing),pts=[[-spacing,H]];
+  for(var i=-2;i<Math.ceil(W/spacing)+2;i++){
+    var n=i-idx;pts.push([i*spacing+off,horizon-amp*(.2+.8*hash(n+seed))]);
+  }
+  pts.push([W+spacing,H]);shape(pts,color);
+}
+function sideLandscape(){
+  var ground=H*.84, s=cam.scale,shift=cam.x;
+  sky(ground,shift,1);
+  ridge(ground,shift*s*.045,H*.24,'#a1c4d5',W*.11,21);
+  ridge(ground,shift*s*.10,H*.15,'#79adac',W*.085,92);
+  ridge(ground,shift*s*.20,H*.095,'#80b68c',W*.075,150);
+  // 中景の木立。地表は物理座標と同じ位置を維持。
+  var baseX=Math.floor((shift*s*.30)/60);
+  for(var i=-2;i<W/60+2;i++){
+    var n=i-baseX, x=i*60+((shift*s*.30)%60+60)%60;
+    var h=H*(.036+.045*hash(n+230)),y=ground-H*.026;
+    if(hash(n+520)>.3){ctx.fillStyle='#548d79';ctx.fillRect(x-1,y-h*.55,3,h*.65);ellipse(x,y-h*.57,h*.47,h*.61,'#5c9b7d');}
+  }
+  ctx.fillStyle=gradient(ground,H,['#91c34d','#4f8d33']);ctx.fillRect(0,ground,W,H-ground);
+  ctx.fillStyle='#cce394';ctx.fillRect(0,ground-1,W,2);
+  var xl=cam.x+(W*.66-W)/s-1,xr=cam.x+W*.66/s+1;
+  for(var m=Math.floor(xl*5);m<=Math.ceil(xr*5);m++){
+    var xx=SXf(m/5),r=hash(m+34);
+    ctx.strokeStyle=r>.5?'#4c902c':'#bbd66c';ctx.lineWidth=1.1;
+    for(var j=0;j<3;j++){var by=ground+H*.04+j*H*.037;ctx.beginPath();ctx.moveTo(xx+j*5,by+4);ctx.lineTo(xx+j*5-2-r*3,by-3-r*5);ctx.stroke();}
+  }
+  ctx.textAlign='center';ctx.font='600 '+Math.round(clamp(s*.09,10,14))+'px sans-serif';
+  for(var m=Math.max(0,Math.floor(xl));m<=xr;m++){
+    var x=SXf(m),big=m%5===0;ctx.fillStyle=big?'#f8ffe9':'rgba(241,255,225,.7)';ctx.fillRect(x,ground,big?2:1,big?15:7);
+    if(m>0&&(big||s>110)){ctx.fillStyle='#244c35';ctx.fillText(m+'m',x,ground+28);}
+  }
+  var X0=SXf(0);ctx.fillStyle='#fff2b5';ctx.fillRect(X0-2,ground-3,4,20);ctx.fillStyle='#31553c';ctx.font='11px sans-serif';ctx.fillText('START',X0,ground+29);
+}
+// 簡易3D投影: X=飛行方向、Y=高度、Z=横方向。近接面でクリップ。
+var cp=null;
+function cameraPoint(p){
+  var dx=p[0]-cp.x,dy=p[1]-cp.y,dz=p[2]-cp.z, d=dx*cp.cy+dz*cp.sy;
+  return [dz*cp.cy-dx*cp.sy,dy*cp.ct-d*cp.st,d*cp.ct+dy*cp.st];
+}
+function screenPoint(p){return [W*.5+cp.f*p[0]/p[2],H*.50-cp.f*p[1]/p[2],p[2]];}
+function project(p){var q=cameraPoint(p);return q[2]>.065?screenPoint(q):null;}
+function clipLine(a,b){var n=.065;if(a[2]<n&&b[2]<n)return null;if(a[2]<n||b[2]<n){var t=(n-a[2])/(b[2]-a[2]),c=a.map(function(v,i){return lerp(v,b[i],t);});if(a[2]<n)a=c;else b=c;}return [screenPoint(a),screenPoint(b)];}
+function line3(a,b,col,w){var q=clipLine(cameraPoint(a),cameraPoint(b));if(!q)return;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(q[0][0],q[0][1]);ctx.lineTo(q[1][0],q[1][1]);ctx.stroke();}
+function poly3(pts,col,stroke,lw){
+  var v=pts.map(cameraPoint),q=[],n=.065;
+  for(var i=0;i<v.length;i++){var a=v[(i+v.length-1)%v.length],b=v[i],inA=a[2]>=n,inB=b[2]>=n;
+    if(inA!==inB){var t=(n-a[2])/(b[2]-a[2]);q.push(a.map(function(x,j){return lerp(x,b[j],t);}));}if(inB)q.push(b);
+  }
+  if(q.length>=3)shape(q.map(screenPoint),col,stroke,lw);
+}
+function makeCamera(s,dt){
+  var speed=Math.hypot(s[2],s[3]),ang=Math.atan2(s[3],Math.max(.1,s[2])),fp=viewMode==='nose';
+  var pitch=fp?clamp(Math.atan2(Math.sin(s[4]),Math.cos(s[4])),-.75,.75):clamp(-.46+ang*.20,-.64,-.02);
+  var yaw=fp?0:-.34, fov=(fp?65:50)+clamp(speed/15,0,1)*(fxOn?12:0);
+  if(!cinematic.blend){cinematic.pitch=pitch;cinematic.yaw=yaw;cinematic.fov=fov;cinematic.blend=1;}
+  var k=1-Math.exp(-dt*9);cinematic.pitch=lerp(cinematic.pitch,pitch,k);cinematic.yaw=lerp(cinematic.yaw,yaw,k);cinematic.fov=lerp(cinematic.fov,fov,k);
+  var p=cinematic.pitch,yaw=cinematic.yaw;
+  cp={x:fp?s[0]+.16:s[0]-(.78+speed*.022),y:fp?Math.max(.10,s[1]+.035):Math.max(.52,s[1]+.52),z:fp?0:.36,
+    cy:Math.cos(yaw),sy:Math.sin(yaw),ct:Math.cos(p),st:Math.sin(p),f:H*.5/Math.tan(cinematic.fov*D2R/2)};
+}
+function flightLandscape(){
+  var hz=H*.5+cp.f*cp.st/cp.ct;
+  sky(hz,cp.x*.12,1.1);
+  var h=clamp(hz,-H,2*H);
+  ridge(h,cp.x*.75,H*.17,'#accbd7',W*.1,70);
+  ridge(h,cp.x*1.4,H*.075,'#82b49e',W*.09,33);
+  ctx.fillStyle=gradient(h,H,['#a6c879','#75aa44','#477b30']);ctx.fillRect(0,Math.max(0,h),W,H-Math.max(0,h));
+  // 草原の刈り目と草の小片は世界座標に固定。高度が下がるほど強いオプティカルフロー。
+  var first=Math.floor(cp.x/2)*2;
+  for(var i=24;i>=-1;i--){var x=first+i*2;poly3([[x,0,-38],[x+1,0,-38],[x+1,0,38],[x,0,38]],'rgba(222,239,128,.10)');}
+  for(var j=-4;j<=4;j++){var z=j*1.8;line3([first-2,.002,z],[first+46,.002,z],'rgba(232,245,174,.14)',1);}
+  // 遠方の植生
+  var treeIndex=Math.floor(cp.x/2.8);
+  for(var i=18;i>=0;i--){for(var side=-1;side<=1;side+=2){var ti=treeIndex+i,x=ti*2.8,z=side*(4.2+hash(ti+side)*5),height=.42+hash(ti*3+side)*.65;
+    var p=project([x,0,z]),t=project([x,height,z]);if(!p||!t)continue;var rh=Math.abs(p[1]-t[1]);
+    if(p[0]<-rh||p[0]>W+rh||rh>H*2)continue;
+    ctx.fillStyle='#657b49';ctx.fillRect(p[0]-rh*.035,t[1]+rh*.54,rh*.07,rh*.46);
+    ellipse(t[0],t[1]+rh*.35,rh*.29,rh*.40,'#5f985d');ellipse(t[0]-rh*.10,t[1]+rh*.30,rh*.19,rh*.32,'#78ae68');
+  }}
+  for(var i=14;i>=-1;i--){var x0=Math.floor(cp.x)+i;
+    for(var j=-7;j<=7;j++){var seed=x0*71+j*13, x=x0+hash(seed), z=j*.65+hash(seed+9)*.46, a=project([x,0,z]), b=project([x+.025,.045+hash(seed+5)*.075,z+.025]);
+      if(a&&b&&a[0]>-15&&a[0]<W+15&&a[1]>0&&a[1]<H+15&&a[2]<15){ctx.strokeStyle=hash(seed+8)>.5?'rgba(49,113,38,.62)':'rgba(213,239,124,.58)';ctx.lineWidth=clamp(cp.f*.009/a[2],.65,3);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+    }
+  }
+  // 5mごとの距離標識（世界の距離はそのまま）
+  for(var m=Math.max(0,Math.ceil(cp.x/5)*5);m<cp.x+35;m+=5){var a=project([m,.34,-1.5]),b=project([m,0,-1.5]);if(!a||!b||a[0]<-50||a[0]>W+50)continue;
+    var sz=clamp(cp.f*.13/a[2],4,55);line3([m,0,-1.5],[m,.34,-1.5],'#dfeadc',Math.max(1,sz*.12));
+    ctx.fillStyle='#fcf9d8';ctx.fillRect(a[0]-sz*.7,a[1]-sz*.4,sz*1.4,sz*.8);ctx.font='bold '+Math.max(6,sz*.49)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#365936';if(sz>7)ctx.fillText(m+'m',a[0],a[1]+sz*.18);
+  }
+}
+function planeWorld(s,body,sp,y,z){
+  var a=(body.xcg-sp)*VS,b=y*VS,th=s[4];return [s[0]+a*Math.cos(th)-b*Math.sin(th),s[1]+a*Math.sin(th)+b*Math.cos(th)+.028*(VS-1),z*VS];
+}
+function gliderFaces(model){
+  var faces=[];
+  function add(points,color,part){faces.push({p:points,c:color,part:part});}
+  function pt(q,z){return [q[0],q[1],z];}
+  // PAPAS-Triの断面図を参考に、上面が細く下が稜線となる三角断面をロフト。
+  function ring(v){return [[v[0],v[1],-v[3]],[v[0],v[1],v[3]],[v[0],v[2],0]];}
+  var rings=model.stations.map(ring);
+  for(var i=1;i<rings.length;i++){
+    var a=rings[i-1],b=rings[i];for(var j=0;j<3;j++){
+      var k=(j+1)%3;add([a[j],b[j],b[k],a[k]],['#fcfcf8','#dbe5ea','#edf3f5'][j],'body');
+    }
+  }
+  add(rings[0],'#f7f8f5','body');add(rings[rings.length-1],'#d7e1e5','body');
+  // 翼断面をスパン方向にロフト。主翼は5°から30°へ折れ上がる。
+  function wing(sections,part){
+    for(var side=-1;side<=1;side+=2){
+      for(var i=1;i<sections.length;i++){
+        var a=sections[i-1],b=sections[i];
+        for(var j=1;j<a.q.length;j++){
+          var color=['#e9f0f2','#fbfcfa','#f9fbfa','#f4f7f6','#eef4f5'][j-1];
+          if(part==='main'&&i>1){color=['#e0e9ed','#f1f5f5','#eff4f5','#e8eff2','#e4edf1'][j-1];}
+          if(side<0&&j===1)color='#e1e9ed';
+          add([pt(a.q[j-1],side*a.z),pt(b.q[j-1],side*b.z),pt(b.q[j],side*b.z),pt(a.q[j],side*a.z)],color,part+(j===a.q.length-1?'Flap':''));
+        }
+      }
+    }
+  }
+  wing(model.mainSections,'main');
+  wing(model.tailSections,'tail');
+  add(model.fin.map(function(q){return pt(q,0);}), '#f5f7f5','fin');
+  // 写真・型紙どおり重りは内部として扱い、追尾表示では黒い外付けブロックを描かない。
+  return faces;
+}
+function paper3(s,body,p){
+  var model=gliderProfile(p),faces=gliderFaces(model);
+  function world(q,z){return planeWorld(s,body,q[0],q[1],z);}
+  faces.forEach(function(f){f.w=f.p.map(function(q){return world(q,q[2]);});f.d=f.w.reduce(function(a,p){return a+cameraPoint(p)[2];},0)/f.w.length;});
+  faces.sort(function(a,b){return b.d-a.d;});faces.forEach(function(f){
+    // 境界以外は線を描かない。白い紙の連続した面に見せる。
+    poly3(f.w,f.c,f.part==='fin'?'rgba(79,101,118,.75)':null,.75);
+  });
+  function edge(a,b,za,zb,opacity,width){line3(world(a,za),world(b,zb),'rgba(67,93,111,'+opacity+')',width);}
+  function wingOutline(sections,isMain){
+    for(var side=-1;side<=1;side+=2){
+      for(var i=1;i<sections.length;i++){
+        var a=sections[i-1],b=sections[i],last=a.q.length-1;
+        edge(a.q[0],b.q[0],side*a.z,side*b.z,.58,.8);
+        edge(a.q[last],b.q[last],side*a.z,side*b.z,.64,.8);
+        if(isMain&&i===1){for(var j=1;j<b.q.length;j++)edge(b.q[j-1],b.q[j],side*b.z,side*b.z,.22,.6);}
+        edge(a.q[last-1],b.q[last-1],side*a.z,side*b.z,.15,.55);
+      }
+      var b=sections[sections.length-1];for(var j=1;j<b.q.length;j++)edge(b.q[j-1],b.q[j],side*b.z,side*b.z,.58,.75);
+    }
+  }
+  wingOutline(model.mainSections,true);wingOutline(model.tailSections,false);
+  // 細い紙の折り目（胴体上縁とキール）。
+  for(var i=1;i<model.stations.length;i++){
+    var a=model.stations[i-1],b=model.stations[i];
+    edge([a[0],a[2]],[b[0],b[2]],0,0,.46,.7);
+  }
+}
+function airflow3(s,body,p){
+  if(!fxOn||flight.sim.landed||trail.length<2)return;
+  var max=Math.min(45,trail.length),speed=Math.hypot(s[2],s[3]),intensity=clamp((speed-1)/8,.06,.8);
+  var model=gliderProfile(p),tip=model.mainTip[model.mainTip.length-1];
+  for(var side=-1;side<=1;side+=2){
+    var prev=planeWorld(s,body,tip[0],tip[1],side*model.mainSpan);
+    for(var i=1;i<max;i++){var a=trail[trail.length-i],t=i/max,q=planeWorld([a[0],a[1],0,0,a[3]||0],body,tip[0],tip[1],side*(model.mainSpan+t*.12));
+      line3(prev,q,'rgba(246,253,255,'+(intensity*(1-t)*(1-t))+')',1.2+(1-t)*1.35);prev=q;
+    }
+  }
+}
+var effectTime=0,visualDt=1/60;
+function speedStreaks(speed,fp){
+  if(!fxOn||reduceMotion||speed<4)return;
+  var strength=clamp((speed-4)/11,0,.62);
+  ctx.lineCap='round';
+  for(var i=0;i<24;i++){
+    var phase=(hash(i+41)+effectTime*(.26+hash(i+6)*.22))%1;
+    var alpha=strength*Math.sin(phase*Math.PI)*(.5+.5*hash(i+89));
+    ctx.strokeStyle='rgba(255,255,255,'+alpha+')';ctx.lineWidth=.7+hash(i+50)*1.4;ctx.beginPath();
+    if(fp){var a=hash(i+3)*Math.PI*2,r=.30+phase*.86, vx=Math.cos(a)*W*.62,vy=Math.sin(a)*H*.7;
+      ctx.moveTo(W*.5+vx*r,H*.47+vy*r);ctx.lineTo(W*.5+vx*(r+.04+speed*.009),H*.47+vy*(r+.04+speed*.009));}
+    else{var x=phase*(W+120)-100,y=H*(.12+.65*hash(i+45));ctx.moveTo(x,y);ctx.lineTo(x+12+speed*4,y);}
+    ctx.stroke();
+  }
+}
+function drawImmersive(){
+  var s=flight.sim.s,body=flight.sim.body,p=flight.sim.p,fp=viewMode==='nose';
+  makeCamera(s,visualDt);flightLandscape();
+  // 接地面の位置を示す影。実際の高度に応じて淡くなる。
+  var sh=project([s[0],.01,0]);if(sh&&!fp){var lr=clamp(cp.f*.18/sh[2],2,130);ellipse(sh[0],sh[1],lr,lr*.22,'rgba(29,67,30,'+clamp(.32-s[1]*.07,.07,.30)+')');}
+  if(!fp){airflow3(s,body,p);paper3(s,body,p);}
+  else{
+    // 視界端の機首位置の目安。物理姿勢とは別の固定HUDではなく、機首方向に追従した視界。
+    var mid=H*.5;ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(W*.5-13,mid);ctx.lineTo(W*.5-4,mid);ctx.moveTo(W*.5+4,mid);ctx.lineTo(W*.5+13,mid);ctx.stroke();
+  }
+  for(var i=0;i<particles.length;i++){var q=particles[i],v=project([q.x,q.y,(hash(i+21)-.5)*.37]);if(v)ellipse(v[0],v[1],clamp(q.r*cp.f/v[2],1,9),clamp(q.r*cp.f/v[2],1,9),'rgba(218,207,160,'+clamp(q.life/.6,0,.6)+')');}
+  if(state==='flying'&&!flight.sim.landed)speedStreaks(Math.hypot(s[2],s[3]),true);
+}
+// 視点と没入操作。構え中は従来の横視点を使う。
+var lastViewUI='';
+function updateViewUI(){
+  var statusKey=state+'|'+viewMode;if(statusKey===lastViewUI)return;lastViewUI=statusKey;
+  document.querySelectorAll('[data-view]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.view===viewMode));});
+  var active=flight&&state==='flying'&&viewMode!=='side';
+  $('#viewStatus').textContent=active?(viewMode==='chase'?'追尾視点':'機首視点'):(state==='flying'?'観測視点':state==='landed'?'飛行結果・観測視点':'投射準備・横から投げる');
+  $('#viewStatus').classList.toggle('live',!!active);
+}
+function selectView(v){viewMode=v;cinematic.blend=0;updateViewUI();}
+document.querySelectorAll('[data-view]').forEach(function(b){b.addEventListener('click',function(){selectView(b.dataset.view);});});
+$('#stageMute').addEventListener('click',function(){$('#btnMute').click();});
+$('#fxToggle').addEventListener('click',function(){fxOn=!fxOn;this.setAttribute('aria-pressed',String(fxOn));this.textContent=fxOn?'気流 ON':'気流 OFF';});
+function syncFull(){var b=$('#btnFull'),on=document.fullscreenElement===wrap||wrap.classList.contains('pseudo-full');b.textContent=on?'全画面解除':'全画面';b.setAttribute('aria-pressed',String(on));resize();}
+function pseudoFull(on){wrap.classList.toggle('pseudo-full',on);document.body.classList.toggle('flight-full',on);syncFull();}
+async function toggleFull(){
+  if(document.fullscreenElement===wrap){await document.exitFullscreen();return;}
+  if(wrap.classList.contains('pseudo-full')){pseudoFull(false);return;}
+  if(wrap.requestFullscreen){try{await wrap.requestFullscreen();return;}catch(e){}}
+  pseudoFull(true);
+}
+$('#btnFull').addEventListener('click',toggleFull);
+document.addEventListener('fullscreenchange',syncFull);
+window.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&wrap.classList.contains('pseudo-full'))pseudoFull(false);
+  if(!$('#adv').hidden||/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName))return;
+  if(e.key==='1')selectView('side');if(e.key==='2')selectView('chase');if(e.key==='3')selectView('nose');if(e.key.toLowerCase()==='f')toggleFull();
+});
+
+function render(now){
+  ctx.clearRect(0,0,W,H);
+  if(flight&&state==='flying'&&viewMode!=='side'){drawImmersive();return;}
+  drawBg();drawGhost();drawTrail();
+  var body,pp,x,y,th;
+  if(flight){var s=flight.sim.s;x=s[0];y=s[1];th=s[4];body=flight.sim.body;pp=flight.sim.p;}
+  else{body=makeBody(params);pp=params;x=hand.x;y=hand.y;th=((hand.valid?hand.angle:0)+params.stance)*D2R;}
+  /* 影 */
+  var sh=clamp(0.3-y*0.05,0,0.3);
+  if(sh>0.01){ctx.fillStyle='rgba(60,40,10,'+sh+')';ctx.beginPath();ctx.ellipse(SXf(x),H*0.84+10,Math.max(8,0.14*cam.scale),3,0,0,6.283);ctx.fill();}
+  drawPlane(ctx,x,y,th,body,pp,1);
+  /* 粒子 */
+  for(var i=0;i<particles.length;i++){var q=particles[i];ctx.fillStyle='rgba(160,130,90,'+clamp(q.life/0.6,0,1)*0.6+')';ctx.beginPath();ctx.arc(SXf(q.x),SYf(q.y),Math.max(1.5,q.r*cam.scale),0,6.283);ctx.fill();}
+  /* 速度連動の気流演出 */
+  if(flight&&state==='flying'&&!flight.sim.landed){speedStreaks(Math.hypot(flight.sim.s[2],flight.sim.s[3]),false);}
+  /* 投げ操作のゲージ */
+  if(state==='holding'){
+    var P=[SXf(hand.x),SYf(hand.y)];
+    if(hand.valid&&hand.speed>0.3){
+      var len=clamp(hand.speed,0,15)*9,ang=hand.angle*D2R;
+      var ex=P[0]-Math.cos(ang)*len,ey=P[1]-Math.sin(ang)*len;
+      ctx.strokeStyle='#e07a1f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(P[0],P[1]);ctx.lineTo(ex,ey);ctx.stroke();
+      ctx.fillStyle='#e07a1f';ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex+Math.cos(ang+0.5)*10,ey+Math.sin(ang+0.5)*10);ctx.lineTo(ex+Math.cos(ang-0.5)*10,ey+Math.sin(ang-0.5)*10);ctx.closePath();ctx.fill();
+    }
+    ctx.fillStyle='rgba(255,255,255,.92)';ctx.strokeStyle='#cfd9ea';ctx.lineWidth=1;
+    ctx.beginPath();ctx.rect(8,88,172,58);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#1a3a6e';ctx.font='bold 13px sans-serif';ctx.textAlign='left';
+    var spd=hand.valid?clamp(hand.speed,0,99):0;
+    ctx.fillText('投げ速度 '+spd.toFixed(1)+' m/s',16,106);
+    ctx.fillText('投射角 '+(hand.valid?(hand.angle>=0?'+':'')+hand.angle.toFixed(0):'--')+'°',16,124);
+    ctx.fillStyle='#e8eef7';ctx.fillRect(16,130,156,8);
+    ctx.fillStyle=trailColor(clamp(spd,0,15));ctx.fillRect(16,130,156*clamp(spd/15,0,1),8);
+  }
+}
+
+/* ===== 更新ループ ===== */
+function setHint(t,warn){var h=$('#hint');if(t){h.hidden=false;h.textContent=t;h.className='hint'+(warn?' warn':'');}else h.hidden=true;}
+function calcThrow(now){
+  var S=hand.samples;
+  while(S.length&&now-S[0].t>100)S.shift();
+  if(S.length<2){hand.speed=0;hand.valid=false;return;}
+  var f=S[0],l=S[S.length-1],dt=Math.max(l.t-f.t,40)/1000;
+  var vxs=(l.x-f.x)/dt,vys=(l.y-f.y)/dt;
+  var vf=-vxs/cam.scale*cfg.throwGain,vu=-vys/cam.scale*cfg.throwGain;
+  hand.speed=Math.hypot(vf,vu);
+  hand.angle=clamp(Math.atan2(vu,Math.max(vf,1e-9))/D2R,-70,75);
+  hand.valid=vf>0&&hand.speed>=1.0;
+  hand.raw={vf:vf,vu:vu};
+}
+function targetScale(){
+  if(!flight)return readyScale();
+  var s=flight.sim.s,sp=Math.hypot(s[2],s[3]);
+  var sH=(H*0.84-H*0.12)/(Math.max(s[1],1.0)+0.35);
+  var sV=lerp(190,95,clamp((sp-3)/10,0,1));
+  var p=1+0.08*(1-clamp(slow.t/0.35,0,1));
+  return Math.max(15,Math.min(sH,sV*p));
+}
+var lastTs=0;
+function update(dtw,now){
+  if(state==='holding'){calcThrow(now);}
+  if(state==='flying'&&flight){
+    slow.t+=dtw;
+    var ts=1; // 実時間飛行（従来のスロー演出を廃止。物理の刻みは不変）
+    flight.acc+=dtw*ts;
+    var dt=1/cfg.hz,n=0;
+    while(flight.acc>=dt&&n<400&&!flight.sim.done){
+      var was=flight.sim.landed;
+      stepSim(flight.sim,dt);flight.acc-=dt;n++;
+      if(flight.sim.tAir-lastTrailT>=0.03&&!flight.sim.landed){lastTrailT=flight.sim.tAir;trail.push([flight.sim.s[0],flight.sim.s[1],Math.hypot(flight.sim.s[2],flight.sim.s[3]),flight.sim.s[4]]);if(trail.length>2500)trail.shift();}
+      if(!was&&flight.sim.landed){onLand();}
+      while(flight.evIdx<flight.sim.events.length){var e=flight.sim.events[flight.evIdx++];showToast(e.text);}
+    }
+    if(flight.sim.done){finishFlight();}
+  }
+  visualDt=dtw;effectTime+=dtw*(flight?Math.hypot(flight.sim.s[2],flight.sim.s[3]):0);
+  updateViewUI();
+  /* カメラ */
+  var tx=0;
+  if(flight)tx=flight.sim.s[0]+(state==='flying'?clamp(flight.sim.s[2]*.10,0,1.1):0);
+  var k=1-Math.exp(-dtw*(state==='flying'?8:5));
+  cam.x+=(tx-cam.x)*k;
+  cam.scale+=(targetScale()-cam.scale)*(1-Math.exp(-dtw*3));
+  /* 粒子 */
+  for(var i=particles.length-1;i>=0;i--){var q=particles[i];q.life-=dtw;q.x+=q.vx*dtw;q.y+=q.vy*dtw;q.vy-=3*dtw;if(q.y<0){q.y=0;q.vy*=-0.2;}if(q.life<=0)particles.splice(i,1);}
+  /* 風切り音 */
+  if(flight&&state==='flying'&&!flight.sim.landed)Snd.wind(Math.hypot(flight.sim.s[2],flight.sim.s[3]));else Snd.wind(0);
+  /* HUD */
+  $('#hud').style.visibility=(flight&&state!=='landed')?'visible':'hidden';
+  if(flight){
+    var s=flight.sim.s;
+    $('#hSpd').textContent=Math.hypot(s[2],s[3]).toFixed(1);
+    $('#hAlt').textContent=Math.max(0,s[1]).toFixed(2);
+    $('#hDst').textContent=s[0].toFixed(2);
+    $('#hTim').textContent=(flight.sim.landT!=null?flight.sim.landT:flight.sim.tAir).toFixed(2);
+  }
+  /* 結果のカウントアップ */
+  if(resultAnim){
+    var tt=clamp((now-resultAnim.start)/900,0,1),e=1-Math.pow(1-tt,3);
+    $('#rDist').textContent=(resultAnim.to*e).toFixed(2)+' m';
+    if(tt>=1)resultAnim=null;
+  }
+}
+function frame(ts){
+  requestAnimationFrame(frame);
+  var dtw=Math.min(0.05,Math.max(0,(ts-lastTs)/1000));lastTs=ts;
+  update(dtw,ts);render(ts);
+}
+
+/* ===== フライトの流れ ===== */
+var toastTimer=0;
+function showToast(t){var el=$('#toast');el.textContent=t;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');}
+function onLand(){
+  var s=flight.sim.s;
+  Snd.thump(flight.sim.landV);
+  for(var i=0;i<14;i++){particles.push({x:s[0],y:0.02,vx:(Math.random()-0.2)*1.6,vy:Math.random()*1.2,life:0.4+Math.random()*0.3,r:0.01+Math.random()*0.012});}
+}
+function pad(n){return (n<10?'0':'')+n;}
+function fmtDate(ts){var d=new Date(ts);return pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
+function finishFlight(){
+  var sim=flight.sim;state='landed';
+  var sm=summary(sim);
+  if(sm.bad){setHint('計算エラーのため中断しました。もう一回投げてください',true);return;}
+  var prevBestD=records.reduce(function(m,r){return Math.max(m,r.dist);},-1e9);
+  var rec={id:Date.now()+'_'+Math.floor(Math.random()*1000),ts:Date.now(),dist:+sm.dist.toFixed(2),time:+sm.time.toFixed(2),maxAlt:+sm.maxAlt.toFixed(2),
+    vmax:+sm.vmax.toFixed(1),landV:+sm.landV.toFixed(1),thrV:+sm.thrV.toFixed(1),thrA:+sm.thrA.toFixed(0),
+    wMass:sim.p.wMass,wPos:sim.p.wPos,tailTwist:sim.p.tailTwist,wingTwist:sim.p.wingTwist,handH:sim.p.handH,stance:sim.p.stance,easy:sim.p.easy,pv:PHYS_VER,ge:cfg.geOn?1:0,geT:+sm.geT.toFixed(2),ev:sm.events};
+  records.push(rec);if(records.length>200)records=records.slice(-200);
+  saveRecs(records);lastRecord=rec;
+  ghost=trail.map(function(p){return [p[0],p[1]];});
+  var nb=records.length>1&&rec.dist>prevBestD;
+  $('#rRank').innerHTML=rankOf(Math.max(0,rec.dist))+(nb?'<span class="newbest">ベスト更新！</span>':'');
+  $('#rChips').innerHTML=sm.events.map(function(t){return '<span class="chip">'+t+'</span>';}).join('')+(rec.geT>=0.15?'<span class="chip">地面効果 '+rec.geT.toFixed(1)+' s</span>':'');
+  $('#rMini').innerHTML='<span>滞空 <b>'+rec.time.toFixed(2)+' s</b></span><span>最高高度 <b>'+rec.maxAlt.toFixed(2)+' m</b></span><span>最高速度 <b>'+rec.vmax.toFixed(1)+' m/s</b></span><span>着地速度 <b>'+rec.landV.toFixed(1)+' m/s</b></span><span>投射速度 <b>'+rec.thrV.toFixed(1)+' m/s</b></span><span>投射角 <b>'+rec.thrA.toFixed(0)+'°</b></span>';
+  $('#result').hidden=false;$('#rDist').textContent='0.00 m';
+  resultAnim={start:performance.now(),to:rec.dist};
+  setHint('');
+  renderRecords();
+}
+function resetToReady(){
+  state='ready';flight=null;trail=[];particles=[];resultAnim=null;cinematic.blend=0;cam.x=0;cam.scale=readyScale();
+  $('#result').hidden=true;$('#toast').classList.remove('show');
+  hand.x=0;hand.y=params.handH;hand.valid=false;hand.speed=0;hand.samples=[];
+  setHint('画面を押して、右→左へ勢いよくドラッグ。離した瞬間に飛びます');
+  $('#stage').classList.remove('holding');
+}
+function release(now){
+  calcThrow(now);
+  if(!hand.valid){
+    state='ready';hand.samples=[];hand.valid=false;hand.x=0;hand.y=params.handH;
+    setHint('勢いが足りません。左へ勢いよく引いて、離してみてね',true);return;
+  }
+  var spd=clamp(hand.speed,2,15),ang=hand.angle;
+  flight={sim:newSim(params,hand.x,hand.y,spd,ang),acc:0,evIdx:0};
+  trail=[];lastTrailT=-1;slow.t=0;state='flying';cinematic.blend=0;effectTime=0;
+  setHint('');Snd.whoosh(spd);
+}
+/* ===== 入力 ===== */
+function ptr(e){var r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener('pointerdown',function(e){
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  Snd.init();
+  if(state!=='ready')resetToReady();
+  state='holding';var p=ptr(e);
+  hand.p0=p;hand.pl0={x:hand.x,y:hand.y};hand.samples=[{t:performance.now(),x:p.x,y:p.y}];hand.valid=false;hand.speed=0;
+  cv.classList.add('holding');setHint('');
+  try{cv.setPointerCapture(e.pointerId);}catch(er){}
+  e.preventDefault();
+});
+cv.addEventListener('pointermove',function(e){
+  if(state!=='holding')return;
+  var p=ptr(e),now=performance.now();
+  hand.samples.push({t:now,x:p.x,y:p.y});
+  if(hand.samples.length>400)hand.samples.shift();
+  hand.x=clamp(hand.pl0.x-(p.x-hand.p0.x)/cam.scale,-0.5,0.9);
+  hand.y=clamp(hand.pl0.y-(p.y-hand.p0.y)/cam.scale,0.35,2.6);
+  e.preventDefault();
+});
+function endHold(e,cancel){
+  if(state!=='holding')return;
+  cv.classList.remove('holding');
+  var p=ptr(e),now=performance.now();
+  hand.samples.push({t:now,x:p.x,y:p.y});
+  if(cancel){resetToReady();return;}
+  release(now);
+}
+cv.addEventListener('pointerup',function(e){endHold(e,false);});
+cv.addEventListener('pointercancel',function(e){endHold(e,true);});
+cv.addEventListener('contextmenu',function(e){e.preventDefault();});
+window.addEventListener('keydown',function(e){
+  if(!$('#adv').hidden){if(e.key==='Escape'){closeAdvice();}return;}
+  var t=e.target&&e.target.tagName;
+  if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||t==='BUTTON')return;
+  if(e.code==='Space'||e.key==='r'||e.key==='R'){e.preventDefault();resetToReady();}
+  if(e.key==='d'||e.key==='D'){toggleDev();}
+});
+$('#btnAgain').addEventListener('click',resetToReady);
+
+/* ===== 調整パネル ===== */
+var CTRL=[
+ {k:'wMass',label:'重りの重さ',unit:'g',min:0,max:3,step:0.1,dec:1},
+ {k:'wPos',label:'重りの位置（機首から）',unit:'mm',min:0,max:250,step:1,dec:0},
+ {k:'tailTwist',label:'水平尾翼 後縁のひねり',unit:'°',min:-20,max:20,step:0.5,dec:1,note:'＋＝後縁が上がる（機首上げ側）／−＝後縁が下がる（機首下げ側）'},
+ {k:'wingTwist',label:'主翼 後縁のひねり',unit:'°',min:-10,max:10,step:0.5,dec:1,note:'＋＝後縁が上がる（機首上げ側）／−＝後縁が下がる'},
+ {k:'handH',label:'持ち手の高さ',unit:'m',min:1,max:2,step:0.05,dec:2},
+ {k:'stance',label:'構え角（機首の向きの補正）',unit:'°',min:-30,max:30,step:1,dec:0,note:'＋＝機首を上げて構える'},
+ {k:'easy',label:'飛びやすさ補正',unit:'×',min:0.8,max:1.6,step:0.05,dec:2,note:'主に空気抵抗を減らし、揚力も少し増やします。1.0＝従来の基準、1.3＝既定。1.4以上は「ふわふわゾーン」で、飛距離が大きく伸びる代わりに、わずかな調整で飛び方が変わりやすくなります。'}
+];
+var ctrlEls={};
+(function(){
+  var host=$('#ctrls');
+  CTRL.forEach(function(c){
+    var d=document.createElement('div');d.className='ctrl';
+    d.innerHTML='<div class="lab"><span>'+c.label+'</span></div><div class="row"><input type="range" id="r_'+c.k+'" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'" aria-label="'+c.label+'"><input type="number" id="n_'+c.k+'" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'" aria-label="'+c.label+'（数値）"><span class="unit">'+c.unit+'</span></div>'+(c.note?'<div class="note">'+c.note+'</div>':'');
+    host.appendChild(d);
+    var r=d.querySelector('input[type=range]'),n=d.querySelector('input[type=number]');
+    ctrlEls[c.k]={r:r,n:n,c:c};
+    r.addEventListener('input',function(){setParam(c.k,parseFloat(r.value),'r');});
+    n.addEventListener('input',function(){var v=parseFloat(n.value);if(isFinite(v)&&v>=c.min&&v<=c.max)setParam(c.k,v,'n');});
+    n.addEventListener('change',function(){var v=parseFloat(n.value);if(!isFinite(v))v=params[c.k];setParam(c.k,v,null);});
+  });
+})();
+function setParam(k,v,from){
+  var c=ctrlEls[k].c;
+  v=clamp(Math.round(v/c.step)*c.step,c.min,c.max);v=+v.toFixed(3);
+  params[k]=v;syncUI(from);
+  if(state==='ready'||state==='holding'){if(k==='handH'&&state==='ready'){hand.y=params.handH;}}
+}
+function syncUI(from){
+  CTRL.forEach(function(c){
+    var e=ctrlEls[c.k];
+    if(from!=='r'||document.activeElement!==e.r)e.r.value=params[c.k];
+    if(from!=='n'||document.activeElement!==e.n)e.n.value=params[c.k].toFixed(c.dec);
+  });
+  updateStatus();drawSection();
+}
+function updateStatus(){
+  var b=makeBody(params),sm=staticMargin(b);
+  var pct=(b.xcg-(A.xw-0.25*A.cw))/A.cw*100;
+  var cls,txt;
+  if(sm.margin>=cfg.mThresh){cls='ok';txt='安定';}else if(sm.margin>=0){cls='mid';txt='ほぼ中立';}else{cls='bad';txt='不安定';}
+  $('#status').innerHTML='<div>総質量：<b>'+(b.m*1000).toFixed(1)+' g</b></div><div>重心：機首から <b>'+(b.xcg*1000).toFixed(0)+' mm</b>（主翼翼弦の <b>'+pct.toFixed(0)+'%</b>）</div><div>安定性：<span class="badge '+cls+'">'+txt+'</span> <span class="keys">余裕 '+(sm.margin*100).toFixed(0)+'%（重心が中立点より前なら安定）</span></div>';
+}
+function drawSection(){
+  var b=makeBody(params),sm=staticMargin(b),X=function(s){return 20+s*1000;},Y0=42;
+  var model=gliderProfile(params),points=function(poly){return poly.map(function(q){return X(q[0])+','+(Y0-q[1]*1000);}).join(' ');};
+  var wl=params.wMass,wx=X(params.wPos*1e-3),r=3+wl*1.6;
+  var html='';
+  html+='<polygon points="'+points(model.fin)+'" fill="#f2f6fc" stroke="#1a3a6e" stroke-width="1.2"/>';
+  html+='<polygon points="'+points(model.body)+'" fill="#fff" stroke="#1a3a6e" stroke-width="1.2"/>';
+  html+='<polyline points="'+points(model.main)+'" fill="none" stroke="#2a5298" stroke-width="3" stroke-linecap="round"/>';
+  html+='<polyline points="'+points(model.tail)+'" fill="none" stroke="#e07a1f" stroke-width="3" stroke-linecap="round"/>';
+  html+='<text x="'+X(0.109)+'" y="22" font-size="10" fill="#2a5298" text-anchor="middle">主翼</text><text x="'+X(0.2565)+'" y="22" font-size="10" fill="#e07a1f" text-anchor="middle">水平尾翼</text>';
+  html+='<line x1="'+X(sm.xnp)+'" x2="'+X(sm.xnp)+'" y1="26" y2="92" stroke="#27632a" stroke-width="1.5" stroke-dasharray="4 3"/><text x="'+(X(sm.xnp)+5)+'" y="98" font-size="10" fill="#27632a" text-anchor="start">中立点</text>';
+  if(wl>0.01){html+='<circle cx="'+wx+'" cy="'+(Y0-r)+'" r="'+r+'" fill="#444c58" stroke="#111" stroke-width="1"/>';}
+  else{html+='<circle cx="'+wx+'" cy="'+(Y0-4)+'" r="4" fill="none" stroke="#888" stroke-dasharray="2 2"/>';}
+  html+='<polygon points="'+X(b.xcg)+','+(Y0+36)+' '+(X(b.xcg)-6)+','+(Y0+48)+' '+(X(b.xcg)+6)+','+(Y0+48)+'" fill="#c0392b"/><text x="'+(X(b.xcg)-8)+'" y="'+(Y0+56)+'" font-size="10" fill="#c0392b" text-anchor="end">重心</text>';
+  html+='<text x="4" y="12" font-size="10" fill="#506070">←機首（進行方向）</text>';
+  $('#section').innerHTML=html;
+}
+(function(){
+  var svg=$('#section'),drag=false;
+  function setFrom(e){var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*320;setParam('wPos',clamp(x-20,0,250),null);}
+  svg.addEventListener('pointerdown',function(e){drag=true;try{svg.setPointerCapture(e.pointerId);}catch(er){}setFrom(e);e.preventDefault();});
+  svg.addEventListener('pointermove',function(e){if(drag)setFrom(e);});
+  svg.addEventListener('pointerup',function(){drag=false;});
+  svg.addEventListener('pointercancel',function(){drag=false;});
+})();
+document.querySelectorAll('[data-preset]').forEach(function(b){b.addEventListener('click',function(){var p=PRESETS[b.getAttribute('data-preset')];Object.keys(p).forEach(function(k){params[k]=p[k];});syncUI(null);});});
+$('#btnReset').addEventListener('click',function(){params=Object.assign({},DEF_P);syncUI(null);if(state==='ready')hand.y=params.handH;});
+
+/* ===== 記録 ===== */
+function renderRecords(){
+  $('#storageWarn').hidden=storageOK;
+  var bd=records.reduce(function(m,r){return r.dist>m.dist?r:m;},{dist:-1e9});
+  var bt=records.reduce(function(m,r){return r.time>m.time?r:m;},{time:-1e9});
+  $('#bests').innerHTML=records.length?'<div>ベスト飛距離 <b>'+bd.dist.toFixed(2)+' m</b></div><div>ベスト滞空時間 <b>'+bt.time.toFixed(2)+' s</b></div><div>記録数 <b>'+records.length+'</b></div>'+(lastRecord?'<div>今回 <b>'+lastRecord.dist.toFixed(2)+' m</b> / '+lastRecord.time.toFixed(2)+' s</div>':''):'<div>まだ記録がありません。投げてみよう！</div>';
+  function cond(r){return r.wMass.toFixed(1)+'g@'+r.wPos+'mm';}
+  var head='<tr><th>日時</th><th>距離</th><th>滞空</th><th>重り</th><th>尾翼</th><th>主翼</th></tr>';
+  function row(r,i){return '<tr class="hist" data-id="'+r.id+'" title="押すと条件を復元"><td>'+(i!=null?i+'. ':'')+fmtDate(r.ts)+'</td><td>'+r.dist.toFixed(2)+'m</td><td>'+r.time.toFixed(2)+'s</td><td>'+cond(r)+'</td><td>'+r.tailTwist+'°</td><td>'+r.wingTwist+'°</td></tr>';}
+  var top=records.slice().sort(function(a,b){return b.dist-a.dist;}).slice(0,5);
+  $('#tblTop').innerHTML=head+top.map(function(r,i){return row(r,i+1);}).join('');
+  var hist=records.slice(-20).reverse();
+  $('#tblHist').innerHTML=head+hist.map(function(r){return row(r,null);}).join('');
+}
+function onRowClick(e){
+  var tr=e.target.closest('tr.hist');if(!tr)return;
+  var id=tr.getAttribute('data-id'),r=records.filter(function(x){return x.id===id;})[0];if(!r)return;
+  ['wMass','wPos','tailTwist','wingTwist','handH','stance','easy'].forEach(function(k){if(r[k]!=null)params[k]=r[k];});
+  var oldEasy=(r.pv==null&&r.easy!=null&&r.easy!==1);
+  if(oldEasy){params.easy=DEF_P.easy;}
+  var geWas=(r.ge!=null)?!!r.ge:false,geChg=(!!cfg.geOn!==geWas);
+  cfg.geOn=geWas?1:0;$('#chkGE').checked=geWas;
+  syncUI(null);if(state==='ready')hand.y=params.handH;
+  setHint(oldEasy?'条件を復元しました（旧版の記録のため、飛びやすさ補正は既定値にしました）':(geChg?'条件を復元しました（この記録は地面効果'+(geWas?'あり':'なし')+'のため、地面効果を'+(geWas?'ON':'OFF')+'にしました）':'この記録の条件を調整パネルに復元しました'));
+}
+$('#tblTop').addEventListener('click',onRowClick);$('#tblHist').addEventListener('click',onRowClick);
+$('#btnClear').addEventListener('click',function(){if(window.confirm('記録をすべて消去します。よろしいですか？')){records=[];lastRecord=null;saveRecs(records);renderRecords();}});
+$('#btnCsv').addEventListener('click',function(){
+  var h=['日時','飛距離(m)','滞空時間(s)','最高高度(m)','最高速度(m/s)','着地速度(m/s)','投射速度(m/s)','投射角(deg)','重り重さ(g)','重り位置(mm)','尾翼ひねり(deg)','主翼ひねり(deg)','持ち手高さ(m)','構え角(deg)','飛びやすさ補正','コメント','地面効果(0/1)','地面効果の時間(s)','モデル版'];
+  var lines=[h.join(',')];
+  records.forEach(function(r){var d=new Date(r.ts);var ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+    lines.push([ds,r.dist,r.time,r.maxAlt,r.vmax,r.landV,r.thrV,r.thrA,r.wMass,r.wPos,r.tailTwist,r.wingTwist,r.handH,r.stance,r.easy,'"'+(r.ev||[]).join('/')+'"',(r.ge||0),(r.geT||0),(r.pv||1)].join(','));});
+  var blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);var d=new Date();
+  a.download='紙飛行機記録_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+});
+$('#btnMute').addEventListener('click',function(){
+  var m=!Snd.muted;Snd.setMute(m);this.textContent=m?'🔇 効果音：OFF':'🔊 効果音：ON';this.setAttribute('aria-pressed',m?'true':'false');$('#stageMute').textContent=m?'音 OFF':'音 ON';$('#stageMute').setAttribute('aria-pressed',String(m));
+});
+
+/* ===== 開発者パネル ===== */
+var DEV=[['clAlpha','揚力傾斜 CLα（/rad）',0.1],['stallDeg','失速角（°）',0.5],['cd0','基本抗力 CD0',0.005],['kInd','誘導抗力 k',0.01],['cmq','ピッチ減衰係数',0.05],
+ ['dwn','吹き下ろし係数',0.05],['tau','フラップ効果 τ',0.05],['flapCm','ひねりのCm係数',0.05],['cm0w','主翼 CmAC',0.005],['tailIncDeg','尾翼の取付角（°）',0.1],['wingIncDeg','主翼の取付角（°）',0.1],
+ ['bodyCdA','胴体抗力 CdA（m²）',0.0001],['slideDec','床の滑走減速（m/s²）',0.5],['hz','物理更新（Hz）',10],['throwGain','投げ速度の換算係数',0.05],['mThresh','安定判定のしきい値',0.01],['easyLift','補正の揚力側の効き（指数）',0.05],['easyDrag','補正の抗力側の効き（指数）',0.1],['geSpan','地面効果の基準スパン（m）',0.01],['geLift','地面効果の揚力増加係数',0.05]];
+(function(){
+  var g=$('#devGrid');
+  DEV.forEach(function(d){
+    var l=document.createElement('label');l.textContent=d[1];l.htmlFor='dv_'+d[0];
+    var i=document.createElement('input');i.type='number';i.id='dv_'+d[0];i.step=d[2];i.value=cfg[d[0]];
+    i.addEventListener('input',function(){var v=parseFloat(i.value);if(isFinite(v)){if(d[0]==='hz')v=clamp(v,60,960);cfg[d[0]]=v;updateStatus();drawSection();}});
+    g.appendChild(l);g.appendChild(i);
+  });
+})();
+$('#chkGE').addEventListener('change',function(){cfg.geOn=this.checked?1:0;if(!$('#adv').hidden)renderAdvice();});
+function toggleDev(){$('#dev').hidden=!$('#dev').hidden;}
+$('#btnDev').addEventListener('click',toggleDev);$('#devClose').addEventListener('click',toggleDev);
+$('#devReset').addEventListener('click',function(){cfg=Object.assign({},DEF_CFG);$('#chkGE').checked=!!cfg.geOn;DEV.forEach(function(d){$('#dv_'+d[0]).value=cfg[d[0]];});updateStatus();drawSection();});
+
+/* ===== 航空力学アドバイス ===== */
+var advTab='now', advOpener=null;
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function marginOf(p){return staticMargin(makeBody(p)).margin;}
+function mergeP(d){return Object.assign({},params,d);}
+function fixStability(p,lo,hi){
+  var m=marginOf(p),q=Object.assign({},p),x,w;
+  if(m<lo){
+    for(x=p.wPos;x>=0;x-=2){q.wPos=x;if(marginOf(q)>=lo)return {wPos:x};}
+    q.wPos=0;
+    for(w=p.wMass+0.1;w<=3.0001;w+=0.1){q.wMass=+w.toFixed(1);if(marginOf(q)>=lo)return {wPos:0,wMass:q.wMass};}
+    return {wPos:0,wMass:3};
+  }
+  if(m>hi){
+    for(x=p.wPos;x<=250;x+=2){q.wPos=x;if(marginOf(q)<=hi)return {wPos:x};}
+    return {wPos:250};
+  }
+  return null;
+}
+var FIXNAME={wMass:['重り','g'],wPos:['重りの位置','mm'],tailTwist:['尾翼ひねり','°'],wingTwist:['主翼ひねり','°'],stance:['構え角','°']};
+function fixText(f){return Object.keys(f).map(function(k){return FIXNAME[k][0]+'を'+(Math.round(f[k]*10)/10)+FIXNAME[k][1]+'に';}).join('、');}
+function fmtEv(r){return r.events.length?'（'+r.events.join('・')+'）':'';}
+function fixBtn(fix,label){
+  var a=runFlight(mergeP(fix),6,10);
+  return '<div class="fixrow"><button type="button" class="sm" data-fix="'+esc(JSON.stringify(fix))+'">'+label+'（'+esc(fixText(fix))+'）</button><span class="keys">適用後の標準の投げの予測：約'+a.dist.toFixed(1)+' m'+fmtEv(a)+'</span></div>';
+}
+function card(level,title,body,extra){return '<div class="acard '+level+'"><h4>'+title+'</h4><div>'+body+'</div>'+(extra||'')+'</div>';}
+function meterHtml(m){
+  var lo=-0.2,hi=0.45,sp=hi-lo;
+  function pc(v){return clamp((v-lo)/sp*100,0,100);}
+  var a=pc(0),b=pc(cfg.mThresh),c=pc(0.28),pos=pc(m);
+  return '<div class="meter" style="background:linear-gradient(90deg,#e8b4ae 0 '+a+'%,#f5d9a0 '+a+'% '+b+'%,#bfe0c0 '+b+'% '+c+'%,#f5d9a0 '+c+'% 100%)" role="img" aria-label="静安定余裕 '+(m*100).toFixed(0)+'%"><i style="left:'+pos+'%"></i></div>'+
+    '<div class="meterlab"><span style="width:'+a+'%">不安定</span><span style="width:'+(b-a)+'%"></span><span style="width:'+(c-b)+'%">安定</span><span style="width:'+(100-c)+'%">頭が重め</span></div>';
+}
+function buildNow(){
+  var p=params,b=makeBody(p),sm=staticMargin(b),m=sm.margin,h='',n=0,i;
+  var tests=[['やさしい投げ',4,5],['標準の投げ',6,10],['強めの投げ',10,15]].map(function(c){return {name:c[0],v:c[1],a:c[2],r:runFlight(p,c[1],c[2])};});
+  h+='<div class="sumline">総質量 <b>'+(b.m*1000).toFixed(1)+' g</b>｜重心 機首から <b>'+(b.xcg*1000).toFixed(0)+' mm</b>｜中立点 機首から <b>'+(sm.xnp*1000).toFixed(0)+' mm</b>｜静安定余裕 <b>'+(m*100).toFixed(0)+'%</b>｜翼面荷重 <b>'+(b.m/A.Sw*1000).toFixed(0)+' g/m²</b></div>';
+  h+=meterHtml(m);
+  var fx;
+  if(m<0){n++;fx=fixStability(p,0.10,0.22);
+    h+=card('bad','重心が中立点より後ろです（不安定）','重心が中立点より後ろにあるため、機首が上がり始めると止める力が働かず、失速・宙返り・ふらつきが出やすい状態です。'+(m*100).toFixed(0)+'% は、前に動かして、安定側（6%以上）に入れたい値です。',fx?fixBtn(fx,'安定側へ提案を適用'):'');
+  }else if(m<cfg.mThresh){n++;fx=fixStability(p,0.10,0.22);
+    h+=card('warn','ほぼ中立です（余裕 '+(m*100).toFixed(0)+'%）','復元力が弱く、投げ方や尾翼のわずかな変化で挙動が大きく変わります。ふわふわ長く飛ぶ設定には向きますが、失速もしやすいです。安定させたいなら、重りを機首側へ。',fx?fixBtn(fx,'安定寄りの提案を適用'):'');
+  }else if(m>0.28){n++;fx=fixStability(p,0.10,0.22);
+    h+=card('warn','頭が重めです（余裕 '+(m*100).toFixed(0)+'%）','復元力が強すぎて、機首が下がりがちです。速度が出る代わりに放物線を描いてダイブ気味になり、距離が伸びにくくなります。重りを少し後ろへ、または軽くしてみてください。',fx?fixBtn(fx,'バランス寄りの提案を適用'):'');
+  }else{
+    h+=card('ok','重心バランスは良好です（余裕 '+(m*100).toFixed(0)+'%）','重心は中立点の少し前にあり、機首が乱れても元の姿勢に戻りやすい範囲です。');
+  }
+  if(p.tailTwist>=3){n++;h+=card('warn','水平尾翼の後縁を上げすぎです（+'+p.tailTwist+'°）','尾翼が強く機首を持ち上げるため、標準の投げでも失速が出やすく、強い投げではダイブしやすくなります。紙の反りは、1°でも効きます。',fixBtn({tailTwist:1},'尾翼をやさしくする'));}
+  else if(p.tailTwist<=-4){n++;h+=card('warn','水平尾翼の後縁を下げすぎです（'+p.tailTwist+'°）','機首を下げる力が強く、速度は出ますが、ダイブして距離が伸びにくくなります。',fixBtn({tailTwist:-1},'尾翼をやさしくする'));}
+  if(p.wingTwist>=4){n++;h+=card('warn','主翼の後縁を上げすぎです（+'+p.wingTwist+'°）','機首上げのモーメントが強く、揚力も減るため、失速しやすくなります。',fixBtn({wingTwist:2},'主翼をやさしくする'));}
+  else if(p.wingTwist<=-5){n++;h+=card('warn','主翼の後縁を下げすぎです（'+p.wingTwist+'°）','揚力は増えますが、機首下げの力が強く、速度を食って距離が伸びにくくなります。',fixBtn({wingTwist:0},'主翼を0°に戻す'));}
+  if(p.stance>=12){n++;h+=card('warn','構え角が大きめです（+'+p.stance+'°）','構え角は投げ出し直後の迎角になります。大きいと、離した瞬間から迎角が大きくなり、距離が短くなります（+20°で標準の投げが約13m→約10m）。',fixBtn({stance:0},'構え角を0°に戻す'));}
+  else if(p.stance<=-12){n++;h+=card('info','構え角が下向きです（'+p.stance+'°）','最初の迎角が負になるため、離した直後は揚力が出にくく、やさしい投げでは距離が短くなります（−20°で約9m→約7m）。強い投げでは、むしろ伸びます（約15m→約23m）。',fixBtn({stance:0},'構え角を0°に戻す'));}
+  if(p.wMass>=2.5){n++;h+=card('info','重りが重めです（'+p.wMass+' g）','速度は保ちやすい反面、沈む速さも増えます。やさしい投げでは短く、強い投げで伸びる傾向です。');}
+  /* 予測表 */
+  h+='<h4 style="margin:12px 0 4px;color:var(--navy)">この設定での飛び方の予測（シミュレーターで計算）</h4><div class="scroll" style="max-height:none"><table><tr><th>投げ方</th><th>速度/角度</th><th>距離</th><th>滞空</th><th>挙動</th></tr>';
+  for(i=0;i<tests.length;i++){var t=tests[i],r=t.r;h+='<tr><td>'+t.name+'</td><td>'+t.v+' m/s・'+t.a+'°</td><td>'+r.dist.toFixed(1)+' m</td><td>'+r.time.toFixed(1)+' s</td><td>'+(r.events.length?esc(r.events.join('・')):'素直な滑空')+'</td></tr>';}
+  h+='</table></div>';
+  var tips=[];
+  if(tests[2].r.events.indexOf('失速！')>=0)tips.push('強めの投げでは失速が出ています。強く投げるなら、尾翼を少し下げる（−1°）か、投射角を低めにすると安定します。');
+  if(tests[0].r.dist<6)tips.push('やさしい投げでは距離が短めです。重心を少し後ろ寄りにするか、重りを軽くすると伸びます。');
+  tips.push('設定は「投げの強さ」とセットです。同じ機体でも、弱い投げは機首上げ寄り・後ろ重心、強い投げは機首下げ寄りが合います。');
+  h+='<div class="acard info"><h4>投げ方とのセットで考えるコツ</h4><div>'+tips.join('<br>')+'</div></div>';
+  return h;
+}
+function buildLast(){
+  var r=lastRecord||records[records.length-1];
+  if(!r)return '<div class="acard info"><h4>まだ飛行記録がありません</h4><div>1回投げてから開くと、そのときの飛び方を解説します。</div></div>';
+  var m=marginOf(r),h='',has=function(t){return (r.ev||[]).indexOf(t)>=0;},got=false;
+  h+='<div class="sumline">距離 <b>'+r.dist.toFixed(2)+' m</b>｜滞空 <b>'+r.time.toFixed(2)+' s</b>｜投射 <b>'+r.thrV.toFixed(1)+' m/s・'+r.thrA+'°</b>｜最高高度 '+r.maxAlt.toFixed(2)+' m｜着地速度 '+r.landV.toFixed(1)+' m/s</div>';
+  h+='<div class="sumline" style="margin-top:4px">条件：重り '+r.wMass.toFixed(1)+'g@'+r.wPos+'mm｜尾翼 '+r.tailTwist+'°｜主翼 '+r.wingTwist+'°｜構え角 '+(r.stance||0)+'°｜静安定余裕 <b>'+(m*100).toFixed(0)+'%</b></div>';
+  function sg(){var o=[];if(r.thrA>=20)o.push('投射角を10°前後に下げる');if(m<cfg.mThresh)o.push('重りを機首側へ');if(r.tailTwist>=3)o.push('尾翼を下げる（−1〜2°）');if(r.thrV>=11)o.push('投げを6〜10 m/sに');if((r.stance||0)>=10)o.push('構え角を0°に');return o.length?'<br>試すこと：'+o.join(' ／ '):'';}
+  if(has('失速！')){got=true;h+=card('warn','失速が出ました','迎角が約14°を超えて、揚力が急に減り、機首を振りながら落ちています。主な原因は、①投げ上げ（今回は '+r.thrV.toFixed(1)+' m/s・'+r.thrA+'°）、②重心が後ろ（余裕 '+(m*100).toFixed(0)+'%）、③尾翼の上げ（'+r.tailTwist+'°）です。'+sg());}
+  if(has('ダイブ！')){got=true;h+=card('warn','ダイブ（急降下）が出ました','機首が下を向いたまま加速しています。重心が前すぎる（余裕 '+(m*100).toFixed(0)+'%）、尾翼の下げすぎ、または強く上へ投げて失速したあとの墜落が考えられます。');}
+  if(has('宙返り！')){got=true;h+=card('bad','宙返りが出ました','機首が一周以上回っています。重心が中立点より後ろ（不安定）、または尾翼の上げすぎ＋強い投げが典型です。余裕は '+(m*100).toFixed(0)+'% でした。'+sg());}
+  if(has('ふわふわ滞空')){got=true;h+=card('ok','ふわふわ滞空しました','4秒以上、ゆっくり沈む滑空でした。軽め・重心が後ろ寄り・やさしい投げのときの特徴です。');}
+  if(!got){h+=card('ok','素直な滑空でした','失速・ダイブ・宙返りは出ていません。'+(r.dist>=10?'距離も十分です。':'距離を伸ばすなら、「困ったときは」の「もっと遠くへ」を試してください。'));}
+  if(r.geT>=0.15)h+=card('info','地面効果が効きました（約'+r.geT.toFixed(1)+'秒）','接地の前に、翼が床から約'+(cfg.geSpan*100).toFixed(0)+' cm以内を飛んでいました。誘導抗力が減り、揚力が少し増えていますが、飛距離への影響はごくわずかです。');
+  if(r.thrA>=25)h+=card('info','投射角が高めでした（'+r.thrA+'°）','上向きの速度が大きいと、高く上がる分だけ速度を失い、失速→落下になりがちです。標準機体で6 m/sなら、投射角10°以下で約13〜15m、20°で約11m、25°以上は失速でした。');
+  else if(r.thrA<=-5)h+=card('info','下向きに投げていました（'+r.thrA+'°）','勢いはつきますが、床までの時間が短く、距離が伸びにくくなります。');
+  if(r.thrV>=11)h+=card('info','強い投げでした（'+r.thrV.toFixed(1)+' m/s）','揚力が大きくなって駆け上がり、失速しやすくなります。尾翼を−1°にすると、強い投げでも伸びやすくなります。');
+  else if(r.thrV<=3.5)h+=card('info','遅い投げでした（'+r.thrV.toFixed(1)+' m/s）','揚力が足りず、沈みやすくなります（2 m/sでは約4m、3 m/sでも約6mでした）。6 m/s以上を目安にしてください。');
+  return h;
+}
+/* ===== このモデルについて ===== */
+var MREF=[
+ {tip:'Stengel: Flight Dynamics（Princeton Univ. Press）。運動方程式・空力・安定の教科書',html:'R. F. Stengel, <i>Flight Dynamics</i>, Princeton University Press, 2004（第2版 2022）。',url:'https://press.princeton.edu/books/hardcover/9780691220253/flight-dynamics'},
+ {tip:'Etkin & Reid: Dynamics of Flight（Wiley）。静安定・中立点・短周期/フゴイド運動の教科書',html:'B. Etkin and L. D. Reid, <i>Dynamics of Flight: Stability and Control</i>, 3rd ed., Wiley, 1995.',url:'https://www.wiley.com/en-us/shop/general-introductory-mechanical-engineering/dynamics-of-flight-stability-and-control-3rd-edition-p-9780471034186'},
+ {tip:'Pelletier & Mueller (2000): 低レイノルズ数・低アスペクト比の平板翼の風洞実験',html:'A. Pelletier and T. J. Mueller, &quot;Low Reynolds Number Aerodynamics of Low-Aspect-Ratio, Thin/Flat/Cambered-Plate Wings,&quot; <i>Journal of Aircraft</i>, Vol. 37, No. 5, pp. 825-832, 2000.',url:'https://doi.org/10.2514/2.2676'},
+ {tip:'Stengel: Paper Airplane Simulation（Princeton大学）。ダーツ型紙飛行機の運動方程式モデル',html:'R. F. Stengel, &quot;Paper Airplane Simulation&quot; (Supplement for Flight Dynamics), Princeton University.',url:'https://stengel.mycpanel.princeton.edu/PaperPlane.html'},
+ {tip:'VideoPhysics: 紙飛行機の滑空シミュレーター解説（教育用ウェブ教材）',html:'VideoPhysics, &quot;Paper Airplane Glide Simulator - Darts versus gliders&quot;（教育用ウェブ教材。査読文献ではありません）。',url:'https://videophysics.com/paper-airplane'},
+ {tip:'SKYbrary: Ground Effect（EUROCONTROL）。地面効果の定義と、誘導抗力・揚力への影響',html:'SKYbrary Aviation Safety (EUROCONTROL), &quot;Ground Effect&quot;.',url:'https://skybrary.aero/articles/ground-effect'},
+ {tip:'Lee & Lin (2022): 低レイノルズ数での地面効果中の翼の実験研究のレビュー',html:'T. Lee and G. Lin, &quot;Review of experimental investigations of wings in ground effect at low Reynolds numbers,&quot; <i>Frontiers in Aerospace Engineering</i>, Vol. 1, 2022, doi:10.3389/fpace.2022.975158.',url:'https://www.frontiersin.org/journals/aerospace-engineering/articles/10.3389/fpace.2022.975158/full'},
+ {tip:'Mantle (2016): 地面効果中の翼の揚力・抗力の閉形式の理論（Prandtl・Wieselsberger 以来の理論を整理）',html:'P. J. Mantle, &quot;Induced drag of wings in ground effect,&quot; <i>The Aeronautical Journal</i>, Vol. 120, No. 1234, pp. 1867-1890, Dec. 2016.',url:'https://doi.org/10.1017/aer.2016.106'},
+ {tip:'Unseel: 地面効果の解説（教育用ウェブ教材）。h/b≈0.1 で誘導抗力が自由空間の約72%',html:'Unseel, &quot;Ground Effect &mdash; Wing Lift, Car Downforce, Induced Drag&quot;（教育用ウェブ教材。査読文献ではありません）。',url:'https://unseel.com/engineering/ground-effect-aero'}
+];
+function mrf(n){return '<a class="rf" href="#mref'+n+'" data-ref="'+n+'" title="'+esc('['+n+'] '+MREF[n-1].tip)+'">['+n+']</a>';}
+function glideEstimate(){
+  var best=null,sp=[4,5,6],k,r,t,a0,b0,dy,dx,ld;
+  for(k=0;k<sp.length;k++){
+    r=runFlight(params,sp[k],0,{trace:true});t=r.trace;
+    if(!t||t.length<20||r.events.length)continue;
+    a0=t[Math.floor(t.length*0.4)];b0=t[Math.floor(t.length*0.8)];dy=a0[1]-b0[1];dx=b0[0]-a0[0];
+    if(dy<0.05)continue;ld=dx/dy;
+    if(best===null||ld>best.ld)best={ld:ld,v:sp[k]};
+  }
+  return best;
+}
+function geCompare(){
+  var keep=cfg.geOn,out=[],T=[['やさしい投げ',4,5],['標準の投げ',6,10],['強めの投げ',10,15]],i,a,b;
+  for(i=0;i<T.length;i++){cfg.geOn=0;a=runFlight(params,T[i][1],T[i][2]);cfg.geOn=1;b=runFlight(params,T[i][1],T[i][2]);out.push({n:T[i][0],v:T[i][1],a:T[i][2],off:a,on:b});}
+  cfg.geOn=keep;return out;
+}
+function cfgRow(key,sym,unit,kind,desc,dec){
+  var v=cfg[key],d=DEF_CFG[key],chg=(Math.abs(v-d)>1e-12);
+  return '<tr><td>'+desc+'</td><td><i>'+sym+'</i></td><td>'+(+v).toFixed(dec==null?2:dec)+(unit?' '+unit:'')+(chg?' <span class="chg">変更中（既定 '+d+'）</span>':'')+'</td><td>'+kind+'</td></tr>';
+}
+var TG={th:'<span class="tg th">理論</span>',ap:'<span class="tg ap">近似</span>',tu:'<span class="tg tu">調整値</span>',no:'<span class="tg no">未対応</span>'};
+function buildModel(){
+  var h='',re1=4*A.cw/1.5e-5,re2=8*A.cw/1.5e-5,g=glideEstimate(),i;
+  h+='<div class="mtop"><span class="mtag">MODEL NOTE</span><span class="mchip">縦面3自由度・準定常空力モデル</span><span class="mchip">モデル版 '+PHYS_VER+'（地面効果あり。v3.5 以降）</span><span class="mchip">積分 RK4・&Delta;t = 1/'+cfg.hz+' s</span></div>';
+  h+='<div class="acard info"><h4>このシミュレーターは何を計算しているか</h4><div>飛行機を<b>剛体</b>とみなし、<b>主翼</b>と<b>水平尾翼</b>を2枚の小さな翼として、重力・揚力・抗力から<b>運動方程式</b>を毎回解いています。飛行機の飛行力学で標準的な枠組みです'+mrf(1)+mrf(2)+'。紙飛行機を同様の方程式で扱う例もあります'+mrf(4)+'。ただし、翼の係数は実機の測定値ではなく、<b>傾向が体感に合うよう調整した値</b>です（下の「理論と調整値の区別」を参照）。</div></div>';
+
+  h+='<h4 class="mh">1. 計算の流れ<small>1ステップ = 1/'+cfg.hz+' 秒を繰り返し</small></h4><div class="mflow">'+
+   '<div class="mbox"><b>① 状態量</b>位置 <i>x, y</i>／速度 <i>v<sub>x</sub>, v<sub>y</sub></i>／機首角 <i>&theta;</i>／回転速度 <i>q</i>（6変数）</div><span class="marr">&rarr;</span>'+
+   '<div class="mbox"><b>② 局所迎角</b>主翼・尾翼それぞれの迎角（吹き下ろし・ひねりを反映）</div><span class="marr">&rarr;</span>'+
+   '<div class="mbox"><b>③ 空力係数</b><i>C<sub>L</sub>, C<sub>D</sub></i>（失速でなめらかに平板の式へ）</div><span class="marr">&rarr;</span>'+
+   '<div class="mbox"><b>④ 力とモーメント</b>重心まわりに合算（重りで重心が動く）</div><span class="marr">&rarr;</span>'+
+   '<div class="mbox"><b>⑤ 時間積分</b>RK4法で次の状態へ（描画とは分離）</div></div>';
+
+  h+='<h4 class="mh">2. 主な式<small>コードで実際に使っている形</small></h4><div class="eqs">'+
+   '<div class="eq"><span class="no">(1)</span><span>d<i>x</i>/d<i>t</i> = <i>v<sub>x</sub></i>, d<i>y</i>/d<i>t</i> = <i>v<sub>y</sub></i>, d<i>&theta;</i>/d<i>t</i> = <i>q</i>；<i>m</i> d<i>v<sub>x</sub></i>/d<i>t</i> = &Sigma;<i>F<sub>x</sub></i>, <i>m</i> d<i>v<sub>y</sub></i>/d<i>t</i> = &Sigma;<i>F<sub>y</sub></i> &minus; <i>mg</i></span><span class="cap">運動方程式（並進）</span></div>'+
+   '<div class="eq"><span class="no">(2)</span><span><i>I</i> d<i>q</i>/d<i>t</i> = &Sigma;<i>M</i>　（重心まわり）</span><span class="cap">運動方程式（回転）</span></div>'+
+   '<div class="eq"><span class="no">(3)</span><span><i>&alpha;<sub>i</sub></i> = atan2(&minus;<i>w<sub>i</sub></i>, <i>u<sub>i</sub></i>) + <i>&alpha;<sub>inc,i</sub></i> &minus; <i>&tau;&phi;<sub>i</sub></i> &minus; <i>&epsilon;<sub>i</sub></i>　（<i>i</i> = 主翼 w, 水平尾翼 t）</span><span class="cap">局所迎角（<i>u,w</i>：翼の位置での速度成分）</span></div>'+
+   '<div class="eq"><span class="no">(4)</span><span><i>&epsilon;</i> = <i>K<sub>&epsilon;</sub></i>&middot;<i>C<sub>L,w</sub></i> / <i>C<sub>L&alpha;</sub></i>　（尾翼のみ。主翼は <i>&epsilon;</i> = 0）</span><span class="cap">吹き下ろし</span></div>'+
+   '<div class="eq"><span class="no">(5)</span><span><i>C<sub>L</sub></i> = <i>C<sub>L&alpha;</sub></i> <i>&alpha;</i>,　<i>C<sub>D</sub></i> = <i>C<sub>D0</sub></i> + <i>k</i> <i>C<sub>L</sub></i><sup>2</sup></span><span class="cap">線形域（放物線型の抗力）</span></div>'+
+   '<div class="eq"><span class="no">(6)</span><span><i>C<sub>L</sub></i> = 2 sin<i>&alpha;</i> cos<i>&alpha;</i>,　<i>C<sub>D</sub></i> = <i>C<sub>D0</sub></i> + 2 sin<sup>2</sup><i>&alpha;</i></span><span class="cap">失速後（平板の式）。|<i>&alpha;</i>| &asymp; '+cfg.stallDeg+'&deg; でロジスティック関数により接続</span></div>'+
+   '<div class="eq"><span class="no">(7)</span><span><i>L</i> = &frac12;<i>&rho;V</i><sup>2</sup><i>S</i> <i>C<sub>L</sub></i>,　<i>D</i> = &frac12;<i>&rho;V</i><sup>2</sup><i>S</i> <i>C<sub>D</sub></i></span><span class="cap">揚力・抗力（<i>&rho;</i> = '+RHO+' kg/m<sup>3</sup>）</span></div>'+
+   '<div class="eq"><span class="no">(8)</span><span><i>SM</i> = (<i>x<sub>np</sub></i> &minus; <i>x<sub>cg</sub></i>) / <i>c<sub>w</sub></i>,　<i>x<sub>np</sub></i> = (<i>K<sub>w</sub>x<sub>w</sub></i> + <i>K<sub>t</sub>x<sub>t</sub></i>) / (<i>K<sub>w</sub></i> + <i>K<sub>t</sub></i>)</span><span class="cap">静安定余裕・中立点（<i>K<sub>w</sub></i> = <i>C<sub>L&alpha;</sub>S<sub>w</sub></i>, <i>K<sub>t</sub></i> = <i>C<sub>L&alpha;</sub>S<sub>t</sub></i>(1 &minus; <i>K<sub>&epsilon;</sub></i>)）</span></div>'+
+   '<div class="eq"><span class="no">(9)</span><span><i>M<sub>q</sub></i> = &minus;<i>C<sub>mq</sub></i> &middot; &frac12;<i>&rho;V S<sub>w</sub> c<sub>w</sub></i><sup>2</sup> <i>q</i></span><span class="cap">ピッチ減衰（機首の振れを止める）</span></div>'+
+   '<div class="eq"><span class="no">(10)</span><span><i>C<sub>L</sub></i> &rarr; <i>C<sub>L</sub></i> &middot; <i>k<sub>e</sub></i><sup>'+cfg.easyLift+'</sup>,　<i>C<sub>D</sub></i> &rarr; <i>C<sub>D</sub></i> / <i>k<sub>e</sub></i><sup>'+cfg.easyDrag+'</sup></span><span class="cap">飛びやすさ補正 <i>k<sub>e</sub></i>（調整値）</span></div>'+
+   '<div class="eq"><span class="no">(11)</span><span><i>&phi;</i> = (16<i>h</i>/<i>b</i>)<sup>2</sup> / (1 + (16<i>h</i>/<i>b</i>)<sup>2</sup>),　<i>C<sub>D</sub></i> = <i>C<sub>D0</sub></i> + <i>k</i> <i>&phi;</i> <i>C<sub>L</sub></i><sup>2</sup></span><span class="cap">地面効果：誘導抗力の低減（<i>h</i> &lt; <i>b</i> のときのみ。<i>h</i>/<i>b</i> = 0.1 で <i>&phi;</i> &asymp; 0.72）</span></div>'+
+     '<div class="eq"><span class="no">(12)</span><span><i>C<sub>L</sub></i> &rarr; <i>C<sub>L</sub></i> [1 + <i>g<sub>E</sub></i> (1 &minus; <i>&phi;</i>)],　<i>&epsilon;</i> &rarr; <i>&phi;</i> <i>&epsilon;</i></span><span class="cap">地面効果：揚力の増加と吹き下ろしの低減（<i>g<sub>E</sub></i> は調整値）</span></div>'+
+     '</div><div class="keys" style="margin-top:2px"><i>S</i>：翼面積、<i>V</i>：翼の位置での対気速度、<i>&phi;</i>：後縁ひねり角、<i>&tau;</i>：ひねりの効き（フラップ効果）、<i>x</i>：機首からの距離、<i>c<sub>w</sub></i>：主翼の平均翼弦、<i>h</i>：主翼の空力中心の床からの高さ、<i>b</i>：地面効果の基準スパン</div>';
+
+  h+='<h4 class="mh">3. 理論と調整値の区別<small>どこまでが教科書どおりか</small></h4><div class="legend">'+TG.th+' 標準の理論・手法をそのまま使用　'+TG.ap+' 簡略化した近似　'+TG.tu+' 体感に合わせた数値　'+TG.no+' モデルに入っていない</div><div class="mtbl"><table><tr><th>要素</th><th>このモデルでの扱い</th><th>根拠</th><th>区分</th></tr>'+
+   '<tr><td>運動方程式（重力・慣性・モーメント）</td><td>縦面の3自由度（式 1, 2）</td><td>標準の飛行力学'+mrf(1)+mrf(2)+'</td><td>'+TG.th+'</td></tr>'+
+   '<tr><td>数値積分</td><td>RK4、1/'+cfg.hz+' s 固定刻み。同条件なら同結果</td><td>標準的な数値解法</td><td>'+TG.th+'</td></tr>'+
+   '<tr><td>揚力・抗力の形</td><td>揚力は迎角に比例、抗力は基本抗力＋揚力の2乗項（式 5）</td><td>放物線型の抗力ポーラは基礎理論の近似'+mrf(1)+mrf(2)+'</td><td>'+TG.ap+'</td></tr>'+
+   '<tr><td>静安定余裕・中立点</td><td>主翼・尾翼の揚力傾斜で重み付けした位置（式 8）</td><td>中立点・静安定余裕の考え方'+mrf(2)+'。胴体の寄与などは省略した簡易形</td><td>'+TG.ap+'</td></tr>'+
+   '<tr><td>失速</td><td>約'+cfg.stallDeg+'&deg;で平板の式へなめらかに移行（式 6）</td><td>薄い平板翼は高迎角で平板の挙動に近づくという簡易的な扱い。低Reの平板翼の実験研究あり'+mrf(3)+'</td><td>'+TG.ap+'</td></tr>'+
+   '<tr><td>尾翼の吹き下ろし</td><td>主翼の揚力に比例（式 4）</td><td>有限翼の標準的な考え方'+mrf(2)+'。係数 <i>K<sub>&epsilon;</sub></i> は調整</td><td>'+TG.ap+'</td></tr>'+
+   '<tr><td>後縁ひねり</td><td>実効迎角が &minus;<i>&tau;&phi;</i> 変化（主翼は Cm も変化）</td><td>舵面（フラップ）効果の一般的な考え方。効き <i>&tau;</i>・Cm 係数は調整</td><td>'+TG.ap+'</td></tr>'+
+   '<tr><td>ピッチ減衰</td><td>尾翼・胴体などの効果をまとめた1項（式 9）</td><td>減衰項の形は標準'+mrf(1)+mrf(2)+'。値は調整</td><td>'+TG.tu+'</td></tr>'+
+   '<tr><td>各種係数（<i>C<sub>L&alpha;</sub>, C<sub>D0</sub>, k</i>、取付角など）</td><td>下の係数表のとおり</td><td>実機の測定値ではなく、傾向が体感に合うよう設定</td><td>'+TG.tu+'</td></tr>'+
+   '<tr><td>飛びやすさ補正</td><td>揚力を少し増やし、抗力を減らす（式 10）</td><td>実機との差を埋める係数</td><td>'+TG.tu+'</td></tr>'+
+   '<tr><td>地面効果</td><td>翼の高さ <i>h</i> が基準スパン <i>b</i> 以内のとき、誘導抗力を <i>&phi;</i> 倍・揚力を増やし・吹き下ろしを <i>&phi;</i> 倍（式 11, 12）。<span class="keys">'+(cfg.geOn?'現在 ON':'現在 OFF')+'</span></td><td>地面効果の定義と効き方'+mrf(6)+mrf(7)+mrf(8)+'。<i>&phi;</i> の式は広く使われる簡易式で、<i>h</i>/<i>b</i> = 0.1 の値は解説ページ'+mrf(9)+'と一致。揚力増加の係数 <i>g<sub>E</sub></i> は調整値</td><td>'+TG.ap+'</td></tr>'+
+     '<tr><td>低レイノルズ数特有の流れ</td><td>入っていない。代表Re は約 '+(re1/1e4).toFixed(1)+'〜'+(re2/1e4).toFixed(1)+' &times; 10<sup>4</sup>（4〜8 m/s）</td><td>紙飛行機はおよそ 2〜5 &times; 10<sup>4</sup> とされる'+mrf(5)+'。近い領域（6 &times; 10<sup>4</sup>〜2 &times; 10<sup>5</sup>）の平板翼の実験がある'+mrf(3)+'</td><td>'+TG.no+'</td></tr>'+
+   '<tr><td>低アスペクト比翼の渦による揚力</td><td>入っていない</td><td>小さな翼で効きが大きくなる現象。必要なら係数の調整で代用</td><td>'+TG.no+'</td></tr>'+
+   '<tr><td>紙の変形・風・乱れ・左右の運動</td><td>入っていない（縦面のみ・剛体・無風）</td><td>—</td><td>'+TG.no+'</td></tr>'+
+   '</table></div>';
+
+  h+='<h4 class="mh">4. 現在の係数<small>開発者パネルで変更でき、変更するとここにも反映されます</small></h4><div class="mtbl"><table><tr><th>係数</th><th>記号</th><th>現在値</th><th>区分</th></tr>'+
+   cfgRow('clAlpha','C<sub>L&alpha;</sub>','/rad',TG.tu+' 薄翼理論（無限翼幅）の 2&pi; &asymp; 6.28 より小さく設定','揚力傾斜',1)+
+   cfgRow('stallDeg','&alpha;<sub>stall</sub>','&deg;',TG.tu,'失速角',1)+
+   cfgRow('cd0','C<sub>D0</sub>','',TG.tu,'基本抗力係数',3)+
+   cfgRow('kInd','k','',TG.tu,'揚力に伴う抗力の係数',2)+
+   cfgRow('dwn','K<sub>&epsilon;</sub>','',TG.ap,'吹き下ろし係数',2)+
+   cfgRow('tau','&tau;','',TG.ap,'後縁ひねりの効き',2)+
+   cfgRow('flapCm','dC<sub>m</sub>/d&phi;','',TG.tu,'主翼ひねりの Cm 係数',2)+
+   cfgRow('cm0w','C<sub>m,ac</sub>','',TG.tu,'主翼の空力中心まわりの Cm',3)+
+   cfgRow('tailIncDeg','&alpha;<sub>inc,t</sub>','&deg;',TG.tu,'尾翼の取付角',1)+
+   cfgRow('cmq','C<sub>mq</sub>','',TG.tu,'ピッチ減衰係数',2)+
+   cfgRow('easyLift','p<sub>L</sub>','',TG.tu,'補正の揚力側の指数',2)+
+   cfgRow('easyDrag','p<sub>D</sub>','',TG.tu,'補正の抗力側の指数',2)+
+     cfgRow('geSpan','b','m',TG.tu+' 主翼面積÷平均翼弦（約0.18 m）から設定','地面効果の基準スパン',2)+
+     cfgRow('geLift','g<sub>E</sub>','',TG.tu,'地面効果の揚力増加係数',2)+
+   '<tr><td>飛びやすさ補正の既定値</td><td><i>k<sub>e</sub></i></td><td>'+DEF_P.easy.toFixed(2)+'</td><td>'+TG.tu+'</td></tr>'+
+   '<tr><td>空気密度・重力加速度</td><td><i>&rho;, g</i></td><td>'+RHO+' kg/m<sup>3</sup>, '+G+' m/s<sup>2</sup></td><td>'+TG.th+' 標準値</td></tr>'+
+   '<tr><td>機体諸元（A4紙の機体を想定）</td><td>—</td><td>全長 '+A.L+' m／主翼 '+A.Sw+' m<sup>2</sup>・翼弦 '+A.cw+' m／尾翼 '+A.St+' m<sup>2</sup>／素の質量 '+(A.mBody*1000)+' g</td><td>'+TG.tu+' 設定値</td></tr>'+
+   '</table></div>';
+
+  h+='<h4 class="mh">5. 参照例との比較<small>数値の目安として</small></h4><div class="mtbl"><table><tr><th>項目</th><th>Princeton大学の例'+mrf(4)+'</th><th>このシミュレーター（現在の設定）</th></tr>'+
+   '<tr><td>機体</td><td>紙1枚のダーツ型、全長 28 cm、質量約 3 g</td><td>A4紙の機体、全長 '+(A.L*100).toFixed(0)+' cm、質量 '+(makeBody(params).m*1000).toFixed(1)+' g（重り込み）</td></tr>'+
+   '<tr><td>主翼面積</td><td>0.017 m<sup>2</sup></td><td>'+A.Sw.toFixed(3)+' m<sup>2</sup></td></tr>'+
+   '<tr><td>滑空比（揚抗比）</td><td>最良 5.2（迎角 9.3&deg;、滑空角 約 11&deg;）</td><td>'+(g?'約 '+g.ld.toFixed(1)+'（滑空角 約 '+(Math.atan(1/g.ld)/D2R).toFixed(0)+'&deg;）<br><span class="keys">'+g.v+' m/s・0&deg;投げの飛行中盤の平均。上下に揺れる飛び方を含む概算です</span>':'算出できません（失速・ふわふわ滞空などで定常に近い区間がないため）')+'</td></tr>'+
+   '<tr><td>紙飛行機の滑空比の目安</td><td colspan="2">おおよそ 3〜10'+mrf(5)+'</td></tr>'+
+   '</table></div>';
+
+  var gc=geCompare();
+  h+='<h4 class="mh">6. 地面効果の影響<small>この設定で ON / OFF を比べた結果（その場で計算）</small></h4><div class="mtbl mtbl-s"><table><tr><th>投げ方</th><th>OFF</th><th>ON</th><th>差</th><th>効いた時間</th></tr>';
+  for(i=0;i<gc.length;i++){var q=gc[i],dd=q.on.dist-q.off.dist;h+='<tr><td>'+q.n+'<br><span class="keys">'+q.v+' m/s・'+q.a+'&deg;</span></td><td>'+q.off.dist.toFixed(2)+' m</td><td>'+q.on.dist.toFixed(2)+' m</td><td>'+(dd>=0?'+':'')+dd.toFixed(2)+' m</td><td>'+q.on.geT.toFixed(2)+' s</td></tr>';}
+  h+='</table></div><div class="acard info"><h4>影響が小さい理由</h4><div>地面効果が効くのは、翼が床から基準スパン（約'+(cfg.geSpan*100).toFixed(0)+' cm）以内にいる間だけです。機体の下端（キール）が床に触れると、翼の高さは約3〜7 cmで飛行が終わります。そのため、効く領域にいるのは接地の直前の0.1秒未満（上表）で、その間の揚力の増加は数%程度です。実機で見られる、床すれすれの伸びを再現するものではありません。実機での効きの大きさは確認していません。</div></div>';
+  h+='<h4 class="mh">7. できること・できないこと</h4>'+
+   '<div class="acard ok"><h4>できる</h4><div>重心・重り・ひねり・投げ方を変えたときの、飛び方が<b>変わる向きと大きさの目安</b>を体感すること。同じ条件なら同じ結果になります（固定時間刻み）。</div></div>'+
+   '<div class="acard warn"><h4>保証しない</h4><div>飛距離・滞空時間の<b>絶対値</b>や、特定の実機との一致。実機との照合は行っていません。</div></div>'+
+   '<div class="acard info"><h4>扱わない</h4><div>左右の運動（ロール・旋回）、紙の変形、風・乱れ、低レイノルズ数に特有の流れ、床に着いてからの跳ね返り。縦面（上下方向）だけの簡易モデルです。</div></div>';
+
+  h+='<h4 class="mh">8. 参考文献<small>書誌情報は 2026-12-25 に実在を確認</small></h4><ol class="reflist" style="list-style:none">';
+  for(i=0;i<MREF.length;i++){h+='<li id="mref'+(i+1)+'"><b>['+(i+1)+']</b> '+MREF[i].html+' <a class="ext" href="'+MREF[i].url+'" target="_blank" rel="noopener noreferrer">'+MREF[i].url+'</a></li>';}
+  h+='</ol><p class="disc">※本文中の[1]〜[9]は、各資料の一般的な内容に基づく根拠の目安です。個々の式のページや章まで照合したものではありません。ネットワークに接続していない環境では、リンクは開けません。</p>';
+  return h;
+}
+function renderAdvice(){
+  document.querySelectorAll('#adv [data-tab]').forEach(function(b){b.setAttribute('aria-selected',b.getAttribute('data-tab')===advTab?'true':'false');});
+  ['now','last','know','fix','model'].forEach(function(t){$('#advp_'+t).hidden=(t!==advTab);});
+  if(advTab==='now')$('#advp_now').innerHTML=buildNow();
+  if(advTab==='last')$('#advp_last').innerHTML=buildLast();
+  if(advTab==='model'){
+    $('#advp_model').innerHTML=buildModel();
+    var tb=document.querySelector('#advp_model .mtbl table'),ri;
+    if(tb){for(ri=0;ri<tb.rows.length;ri++){var cs=tb.rows[ri].cells;if(cs.length===4)tb.rows[ri].insertBefore(cs[3],cs[1]);}}
+  }
+}
+function openAdvice(tab,opener){
+  if(document.fullscreenElement===wrap&&document.exitFullscreen)document.exitFullscreen().catch(function(){});
+  if(wrap.classList.contains('pseudo-full'))pseudoFull(false);
+  advTab=tab||'now';advOpener=opener||null;$('#advMsg').textContent='';
+  $('#adv').hidden=false;renderAdvice();$('#advBody').scrollTop=0;$('#advClose').focus();
+}
+function closeAdvice(){$('#adv').hidden=true;if(advOpener&&advOpener.focus)advOpener.focus();}
+function appliedMsg(keys){
+  $('#advMsg').textContent='適用しました：'+keys.map(function(k){return FIXNAME[k][0]+' '+params[k]+FIXNAME[k][1];}).join('、')+'（調整パネルに反映。次に投げるときから有効です）';
+}
+document.querySelectorAll('.js-advice').forEach(function(b){b.addEventListener('click',function(){openAdvice(b.getAttribute('data-tab'),b);});});
+$('#advClose').addEventListener('click',closeAdvice);
+$('#btnModel').addEventListener('click',function(){openAdvice('model',this);});
+$('#adv').addEventListener('click',function(e){
+  var a=e.target.closest('a.rf');if(!a)return;
+  e.preventDefault();
+  var t=document.getElementById('mref'+a.getAttribute('data-ref'));if(!t)return;
+  t.scrollIntoView({block:'center',behavior:'smooth'});t.classList.add('hl');
+  setTimeout(function(){t.classList.remove('hl');},2200);
+});
+$('#adv').addEventListener('click',function(e){
+  if(e.target===this){closeAdvice();return;}
+  var t=e.target.closest('[data-tab]');
+  if(t){advTab=t.getAttribute('data-tab');$('#advMsg').textContent='';renderAdvice();$('#advBody').scrollTop=0;return;}
+  var f=e.target.closest('[data-fix]'),r=e.target.closest('[data-rel]'),o,ks;
+  if(f){o=JSON.parse(f.getAttribute('data-fix'));ks=Object.keys(o);ks.forEach(function(k){setParam(k,o[k],null);});appliedMsg(ks);renderAdvice();}
+  else if(r){o=JSON.parse(r.getAttribute('data-rel'));ks=Object.keys(o);ks.forEach(function(k){setParam(k,params[k]+o[k],null);});appliedMsg(ks);renderAdvice();}
+});
+
+/* ===== 起動 ===== */
+window.PaperSim={runFlight:runFlight,DEF_P:DEF_P,DEF_CFG:DEF_CFG,getCfg:function(){return cfg;},setCfg:function(o){Object.assign(cfg,o);},makeBody:makeBody,staticMargin:staticMargin,A:A,
+  getState:function(){return state;},getParams:function(){return params;},getRecords:function(){return records;},getHand:function(){return hand;},getCam:function(){return cam;},getView:function(){return viewMode;},geFactors:geFactors,getGliderProfile:function(p){return gliderProfile(p||params);},getGliderFaces:function(p){return gliderFaces(gliderProfile(p||params));},isStorageOK:function(){return storageOK;},PRESETS:PRESETS};
+resize();syncUI(null);resetToReady();renderRecords();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
