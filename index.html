@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>紙飛行機シミュレーター v3.6.1 | Sky Flight</title>
+<title>紙飛行機シミュレーター v3.6.2 | Sky Flight</title>
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -180,6 +180,12 @@ body.flight-full{overflow:hidden}
 .scenario-bar .keys{flex:1 1 150px}
 .challenge-result{font-size:12px;border-radius:7px;background:#eaf4ff;color:#17425f;padding:5px;margin-top:6px;font-weight:bold}
 .challenge-result.hit{background:linear-gradient(110deg,#ecf7e4,#d3f3e5);color:#174b36;box-shadow:inset 0 0 0 1px #b5dcc5}
+.challenge-result.perfect{background:linear-gradient(120deg,#fff6d5,#ffe899 52%,#fff7d8);color:#71470f;box-shadow:inset 0 0 0 1px #e2a834,0 2px 12px #daa52455}
+.challenge-result.perfect .challenge-title{color:#a15b08;letter-spacing:.035em}
+.challenge-result.perfect .challenge-points{color:#854600;font-weight:900}
+.result.perfect-result{border-color:#d9a020;box-shadow:0 8px 35px #4b390b40,0 0 22px #ffcf5a98}
+.perfect-mark{color:#b56d0a;font-weight:900;letter-spacing:.07em}
+
 .challenge-title{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px}
 .challenge-points{font-size:22px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;color:#12385c}
 .challenge-scale{display:flex;position:relative;height:12px;margin:7px auto 3px;max-width:280px;border:1px solid #ffffffaa;border-radius:6px;overflow:visible;box-shadow:0 1px 2px #143b5730}
@@ -198,7 +204,7 @@ body.flight-full{overflow:hidden}
 </head>
 <body>
 <header class="top">
-  <h1>✈ 紙飛行機シミュレーター v3.6.1</h1>
+  <h1>✈ 紙飛行機シミュレーター v3.6.2</h1>
   <p>A4紙の紙飛行機を投げよう。追尾・機首視点で滑空を楽しめます。</p>
 </header>
 
@@ -538,7 +544,7 @@ function runFlight(p,speed,angle,opt){
 
 /* ===== 状態 ===== */
 var state='ready', flight=null, trail=[], ghost=[], particles=[], lastTrailT=0;
-var stageChoice='field', challengeTarget=0, replay=null, lastCapture=null;
+var stageChoice='field', challengeTarget=0, replay=null, lastCapture=null, celebration=null;
 var TARGETS=[10,20,30,40,50,60,70], ZONE_COLORS=['#ffbc3a','#3a9f66','#29a19e','#397eb3','#667a9e'];
 function landingScore(error){if(!Number.isFinite(error)||error<0||error>5)return 0;return Math.min(100,(6-Math.max(1,Math.ceil(error)))*20);}
 function resultScale(delta){
@@ -569,7 +575,7 @@ function beginReplay(){
   if(state!=='landed'||!lastCapture||lastCapture.samples.length<2)return;
   replay={original:flight,trail:trail,ghost:ghost,samples:lastCapture.samples,time:0,i:0};
   flight=Object.assign({},flight,{sim:Object.assign({},flight.sim,{s:replay.samples[0].s.slice(),tAir:0,landed:false,landT:null})});
-  state='replay';trail=[];ghost=[];particles=[];resultAnim=null;cinematic.blend=0;effectTime=0;cam.x=flight.sim.s[0];cam.scale=readyScale();
+  celebration=null;state='replay';trail=[];ghost=[];particles=[];resultAnim=null;cinematic.blend=0;effectTime=0;cam.x=flight.sim.s[0];cam.scale=readyScale();
   $('#result').hidden=true;$('#replayControls').hidden=false;refreshScenario();
 }
 function stopReplay(){
@@ -647,6 +653,31 @@ var Snd={ctx:null,master:null,windG:null,windF:null,noise:null,muted:false,
     if(this.muted||score<=0||!this.ctx)return;
     try{var c=this.ctx,t=c.currentTime+.045,tones=score===100?[950,1420,1900]:[740+score*2,1120+score*3];
       tones.forEach(function(hz,i){var o=c.createOscillator(),g=c.createGain(),st=t+i*.045;o.type='sine';o.frequency.setValueAtTime(hz,st);g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.28/(i+1),st+.012);g.gain.exponentialRampToValueAtTime(.0001,st+.27);o.connect(g);g.connect(Snd.master);o.start(st);o.stop(st+.28);});
+    }catch(e){}
+  },
+  perfect:function(){
+    if(this.muted||!this.ctx)return;
+    try{
+      var c=this.ctx,t=c.currentTime+.025,master=this.master;
+      // Short, original brass-style celebratory stinger synthesized locally.
+      // The final chord is voiced quietly to avoid a loud jump from the usual UI bell.
+      var notes=[
+        [349.23,0.00,.12,.16],[523.25,.14,.12,.16],[587.33,.28,.16,.18],
+        [698.46,.46,.48,.20],[440,.46,.47,.085],[523.25,.46,.47,.07],
+        [349.23,.46,.46,.065]
+      ];
+      notes.forEach(function(n){
+        var o=c.createOscillator(),h=c.createOscillator(),g=c.createGain(),g2=c.createGain(),f=c.createBiquadFilter(),st=t+n[1],end=st+n[2];
+        o.type='triangle';h.type='sine';o.frequency.setValueAtTime(n[0],st);h.frequency.setValueAtTime(n[0]*2,st);
+        g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(n[3],st+.018);g.gain.setValueAtTime(n[3]*.8,end-.065);g.gain.exponentialRampToValueAtTime(.0001,end);
+        g2.gain.setValueAtTime(.15,st);h.connect(g2);g2.connect(g);o.connect(g);f.type='lowpass';f.frequency.setValueAtTime(3500,st);g.connect(f);f.connect(master);o.start(st);h.start(st);o.stop(end+.015);h.stop(end+.015);
+      });
+      // Two soft cracker pops use the same generated noise buffer as flight SFX.
+      if(this.noise)[.04,.10].forEach(function(delay){
+        var source=c.createBufferSource(),filter=c.createBiquadFilter(),g=c.createGain(),st=t+delay;
+        source.buffer=Snd.noise;filter.type='highpass';filter.frequency.value=1100;g.gain.setValueAtTime(.16,st);g.gain.exponentialRampToValueAtTime(.0001,st+.115);
+        source.connect(filter);filter.connect(g);g.connect(master);source.start(st);source.stop(st+.13);
+      });
     }catch(e){}
   },
   wind:function(v){
@@ -1240,6 +1271,44 @@ window.addEventListener('keydown',function(e){
   if(e.key==='1')selectView('side');if(e.key==='2')selectView('chase');if(e.key==='3')selectView('nose');if(e.key.toLowerCase()==='f')toggleFull();
 });
 
+// The confetti is screen-space only. Physics, distance, and replay samples are untouched.
+function startCelebration(now){
+  if(reduceMotion){celebration=null;return;}
+  var colors=['#ffd35e','#f9a825','#f47a80','#47c9d2','#58d39f','#edf7ff','#9d96fb'],items=[];
+  for(var side of [-1,1])for(var i=0;i<36;i++){
+    var r=i+50*(side+1),u=hash(r+13);
+    items.push({side:side,delay:hash(r+81)*.15,vx:side*(.23+hash(r+17)*.34),vy:-(.48+hash(r+27)*.72),r:3+3.6*hash(r+39),spin:(hash(r+45)-.5)*11,rot:hash(r+88)*Math.PI*2,c:colors[Math.floor(hash(r+3)*colors.length)],star:i%9===0});
+  }
+  celebration={start:now,items:items};
+}
+function drawCelebration(now){
+  if(!celebration||state!=='landed')return;
+  var t=Math.max(0,(now-celebration.start)/1000);
+  if(t>2.7){celebration=null;return;}
+  ctx.save();
+  // Small striped party poppers at lower left and right; disappear softly.
+  var cone=Math.max(22,Math.min(38,H*.08));
+  for(var side of [-1,1]){
+    var sx=side===1?W*.08:W*.92,sy=H*.86,ang=side===1?-.68:-Math.PI+.68;
+    ctx.save();ctx.translate(sx,sy);ctx.rotate(ang);ctx.globalAlpha=clamp(2.20-t,0,1);
+    shape([[-cone*.55,0],[cone*.47,-cone*.29],[cone*.47,cone*.29]],'#e7a73a','#fff4b6',1.3);
+    shape([[-cone*.08,-cone*.13],[cone*.13,-cone*.22],[cone*.13,cone*.22],[-cone*.08,cone*.13]],'#d96c56');
+    ellipse(cone*.48,0,cone*.105,cone*.30,'#fff2c4');ctx.restore();
+    if(t<.28){ctx.save();ctx.globalAlpha=(1-t/.28)*.87;var rad=(1+t*5)*cone*.42;ellipse(sx+side*cone*.50,sy-cone*.41,rad,rad,'#fff1b7');ctx.restore();}
+  }
+  celebration.items.forEach(function(p){
+    var age=t-p.delay;if(age<0)return;
+    var x=(p.side===1?W*.08:W*.92)+p.vx*W*age*.67, y=H*.85+H*(p.vy*age+.34*age*age);
+    if(x<-18||x>W+18||y<-18||y>H+18)return;
+    ctx.save();ctx.translate(x,y);ctx.rotate(p.rot+age*p.spin);ctx.globalAlpha=clamp((2.7-t)*1.15,0,1);ctx.fillStyle=p.c;
+    var r=p.r*Math.min(1,H/330);
+    if(p.star){var pts=[];for(var j=0;j<10;j++){var a=j*Math.PI/5-Math.PI/2,rr=j%2?r*.47:r*1.15;pts.push([Math.cos(a)*rr,Math.sin(a)*rr]);}shape(pts,p.c,'rgba(255,255,255,.8)',.7);}
+    else if(Math.abs(p.spin)>3.8){ctx.fillRect(-r*.55,-r*1.2,r*1.10,r*2.4);}
+    else{ctx.fillRect(-r*.95,-r*.55,r*1.9,r*1.1);}
+    ctx.restore();
+  });
+  ctx.restore();
+}
 function render(now){
   ctx.clearRect(0,0,W,H);
   if(flight&&visualFlying()&&viewMode!=='side'){drawImmersive();return;}
@@ -1273,6 +1342,7 @@ function render(now){
     ctx.fillStyle='#e8eef7';ctx.fillRect(16,130,156,8);
     ctx.fillStyle=trailColor(clamp(spd,0,15));ctx.fillRect(16,130,156*clamp(spd/15,0,1),8);
   }
+  drawCelebration(now);
 }
 
 /* ===== 更新ループ ===== */
@@ -1371,10 +1441,12 @@ function finishFlight(){
   rec.stage=flight.stage;rec.target=target;rec.touchdown=Number.isFinite(touch)?+touch.toFixed(3):null;rec.targetError=error===null?null:+error.toFixed(3);rec.score=target?landingScore(error):null;
   var bestError=target?records.reduce(function(m,r){return r.target===target&&Number.isFinite(r.targetError)?Math.min(m,r.targetError):m;},Infinity):Infinity;
   var goal=$('#challengeResult');goal.hidden=!target;goal.classList.toggle('hit',rec.score>0);
+  var perfect=rec.score===100;goal.classList.toggle('perfect',perfect);$('#result').classList.toggle('perfect-result',perfect);
   if(target&&error!==null){
-    var label=rec.score===100?'PERFECT!':rec.score>=80?'EXCELLENT!':rec.score>=60?'GREAT!':rec.score>0?'成功！':'次は狙ってみよう';
+    var label=perfect?'★ PERFECT LANDING! ★':rec.score>=80?'EXCELLENT!':rec.score>=60?'GREAT!':rec.score>0?'成功！':'次は狙ってみよう';
     goal.innerHTML='<div class="challenge-title"><span>'+label+'</span><b class="challenge-points">'+rec.score+' 点</b></div>'+resultScale(touch-target)+'<div>最初の接地 '+touch.toFixed(2)+'m / 誤差 '+error.toFixed(2)+'m'+(touch>target?'（奥）':touch<target?'（手前）':'')+(error<bestError?'　★ 自己ベスト！':'')+'</div>';
-    if(rec.score>0)Snd.success(rec.score);
+    if(perfect){startCelebration(performance.now());Snd.perfect();}
+    else if(rec.score>0)Snd.success(rec.score);
   }else goal.textContent='接地点を計測できませんでした';
   records.push(rec);if(records.length>200)records=records.slice(-200);
   saveRecs(records);lastRecord=rec;
@@ -1389,7 +1461,7 @@ function finishFlight(){
   renderRecords();
 }
 function resetToReady(){
-  replay=null;lastCapture=null;$('#replayControls').hidden=true;$('#challengeResult').hidden=true;
+  celebration=null;replay=null;lastCapture=null;$('#replayControls').hidden=true;$('#challengeResult').hidden=true;$('#result').classList.remove('perfect-result');$('#challengeResult').classList.remove('perfect');
   state='ready';flight=null;trail=[];particles=[];resultAnim=null;cinematic.blend=0;cam.x=0;cam.scale=readyScale();refreshScenario();
   $('#result').hidden=true;$('#toast').classList.remove('show');
   hand.x=0;hand.y=params.handH;hand.valid=false;hand.speed=0;hand.samples=[];
